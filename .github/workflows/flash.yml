@@ -1,31 +1,20 @@
 name: Flash
-on: { push: { branches: [tab-flash] } }
+on: { push: { branches: [tab-flash-mac] } }
 permissions: { contents: read }
 jobs:
-  fixed:
-    runs-on: windows-latest
-    timeout-minutes: 30
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with: { shared-key: flash }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
-      - shell: bash
-        run: |
-          (cd app && npm ci)
-          .github/scripts/windows-installer.sh
-      - shell: pwsh
-        run: |
+      - run: |
           pip install -q pillow
-          Start-Process (Get-Item target\release\bundle\nsis\*-setup.exe) -ArgumentList /S -Wait
-          Start-Process "$env:LOCALAPPDATA\Perecix Safe\george-safe.exe"
-          Start-Sleep 12
-          python .github\scripts\flash.py pics
-          python .github\scripts\tab-trial.py
+          curl -sfL -o app.tar.gz https://github.com/gyorgyreti/perecix-safe/releases/download/v0.11.4/Perecix.Safe_universal.app.tar.gz
+          mkdir "$RUNNER_TEMP/t"; tar -xzf app.tar.gz -C "$RUNNER_TEMP/t"
+          "$RUNNER_TEMP/t/Perecix Safe.app/Contents/MacOS/george-safe" & 
+          sleep 15; python .github/scripts/flash-mac.py pics; screencapture -x pics/screen.png
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: fixed, path: pics }
+        with: { name: mac, path: pics }
