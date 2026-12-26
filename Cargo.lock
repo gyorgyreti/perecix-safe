@@ -3148,7 +3148,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 [[package]]
 name = "perecix-tabs"
 version = "2.1.0"
-source = "git+https://github.com/gyorgyreti/perecix-common?tag=v2.1.0#87fe12c997842f84fa86ad9eab3c7de6981a8622"
+source = "git+https://github.com/gyorgyreti/perecix-common?rev=dbf1eb90ba6fd1f577bfd6459c4339b646b98b15#dbf1eb90ba6fd1f577bfd6459c4339b646b98b15"
 dependencies = [
  "serde",
  "serde_json",

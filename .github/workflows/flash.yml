@@ -2,21 +2,30 @@ name: Flash
 on: { push: { branches: [tab-flash] } }
 permissions: { contents: read }
 jobs:
-  released:
+  fixed:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: flash }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
+      - shell: bash
+        run: |
+          (cd app && npm ci)
+          .github/scripts/windows-installer.sh
       - shell: pwsh
         run: |
           pip install -q pillow
-          Invoke-WebRequest https://github.com/gyorgyreti/perecix-safe/releases/download/v0.11.4/Perecix.Safe_0.11.4_x64-setup.exe -OutFile setup.exe
-          Start-Process .\setup.exe -ArgumentList /S -Wait
+          Start-Process (Get-Item target\release\bundle\nsis\*-setup.exe) -ArgumentList /S -Wait
           Start-Process "$env:LOCALAPPDATA\Perecix Safe\george-safe.exe"
           Start-Sleep 12
           python .github\scripts\flash.py pics
+          python .github\scripts\tab-trial.py
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: released, path: pics }
+        with: { name: fixed, path: pics }
