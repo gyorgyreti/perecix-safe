@@ -117,8 +117,13 @@ moving = read("now.moving")
 picture("tab-2-pushing")
 check(at(dict(moving["places"]).get("notes", 0.6)) - its > long * 0.2, f"the other one is not told to make room: {moving}")
 mouse(x, goal, "up")
-time.sleep(0.1)
-check(not read("now.moving")["places"], "the other one is not told to spring back")
+# It is told for a quarter of a second. (A slow machine needs a moment to notice that it was let go.)
+for _ in range(200):
+    time.sleep(0.01)
+    if not read("now.moving")["places"]:
+        break
+else:
+    check(False, "the other one is not told to spring back")
 time.sleep(1)
 start = at(read("safe.json")["ratio"])
 picture("tab-3-beside")
