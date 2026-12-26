@@ -1,0 +1,22 @@
+name: Flash
+on: { push: { branches: [tab-flash] } }
+permissions: { contents: read }
+jobs:
+  released:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - shell: pwsh
+        run: |
+          pip install -q pillow
+          Invoke-WebRequest https://github.com/gyorgyreti/perecix-safe/releases/download/v0.11.4/Perecix.Safe_0.11.4_x64-setup.exe -OutFile setup.exe
+          Start-Process .\setup.exe -ArgumentList /S -Wait
+          Start-Process "$env:LOCALAPPDATA\Perecix Safe\george-safe.exe"
+          Start-Sleep 12
+          python .github\scripts\flash.py pics
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: released, path: pics }
