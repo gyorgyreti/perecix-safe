@@ -120,7 +120,7 @@ def find(text, seconds=20):
 
 
 def tap_first(text, then, later=0):
-    """The first touch on a window that has just opened can get lost on a busy phone: then once more."""
+    """The first touch on a window or a page that has just opened can get lost on a busy phone: then once more."""
     tap(text, later=later)
     end = time.time() + 6
     while not visible(then):
@@ -498,7 +498,7 @@ def allow_padlock():
     shot("entry")
     tap("^Save$")
     find("^Edit$")
-    tap("^Back$")
+    tap_first("^Back$", "^New entry$")
     tap("^New entry$")
     sh("input text 'Private'")
     tap("^Keys$")
