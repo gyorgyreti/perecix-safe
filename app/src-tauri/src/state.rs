@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
 
 use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
@@ -24,10 +23,8 @@ pub struct AppState {
     pub settings: Mutex<LocalSettings>,
     pub clip: Mutex<Option<ClipRecord>>,
     pub last_activity: Arc<Mutex<Moment>>,
+    /// The tab's panel stays open when the pointer leaves it
     pub pinned: AtomicBool,
-    pub panel_open: AtomicBool,
-    pub panel_height: Mutex<f64>,
-    pub ui: Mutex<UiTimers>,
     pub sync: crate::sync::SyncHandle,
     /// Import in progress: the chosen file and (after the preview) the entries read
     pub import: Mutex<Option<ImportJob>>,
@@ -46,16 +43,6 @@ impl Drop for ImportJob {
             }
         }
     }
-}
-
-#[derive(Default)]
-pub struct UiTimers {
-    pub hover_since: Option<Instant>,
-    pub outside_since: Option<Instant>,
-    /// After closing by a click, hovering does not open it again until the mouse leaves the tab.
-    pub suppress_hover: bool,
-    /// When dragging the tab began
-    pub drag_started: Option<Instant>,
 }
 
 impl AppState {
@@ -84,9 +71,6 @@ impl AppState {
             clip: Mutex::new(None),
             last_activity,
             pinned: AtomicBool::new(false),
-            panel_open: AtomicBool::new(false),
-            panel_height: Mutex::new(420.0),
-            ui: Mutex::new(UiTimers::default()),
             sync: crate::sync::SyncHandle::default(),
             import: Mutex::new(None),
         }

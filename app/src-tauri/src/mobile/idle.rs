@@ -5,11 +5,6 @@ pub fn system_idle_secs() -> Option<u64> {
 pub fn screen_locked() -> bool {
     false
 }
-#[allow(dead_code)]
-pub fn mouse_left_down() -> Option<bool> {
-    None
-}
-
 /// A moment to measure idle time from. `Instant` stands still while the phone sleeps, this goes on.
 #[cfg(target_os = "android")]
 #[derive(Clone, Copy)]

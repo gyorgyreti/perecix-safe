@@ -96,8 +96,14 @@ jobs:
         run: cd app && npm ci && npm run check && npm run bridge && npm run build
       - name: Core
         run: cargo test -p vault-core
-      - name: Keychain entries with a new name
-        run: cargo test -p george-safe --lib keystore
+      - name: Keychain entries with a new name, and the settings
+        run: cargo test -p george-safe --lib
+      - name: The tab of the real app
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          cargo build -p george-safe --features drive,tauri/custom-protocol
+          python app/test/drive.py target/debug/george-safe
 
   windows:
     needs: plan

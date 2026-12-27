@@ -1,4 +1,4 @@
-//! Settings of each computer (not synced): the tab's place, appearance, timings.
+//! Settings of each computer (not synced): the tab's place, the panel's rows, locking.
 
 use std::path::Path;
 
@@ -16,14 +16,6 @@ pub struct LocalSettings {
     /// When the user put it there (ms since 1970): the other Perecix apps' tabs make room for the one moved last
     pub tab_moved: u64,
     pub tab_visible: bool,
-    /// hover | click
-    pub open_mode: String,
-    pub open_delay_ms: u32,
-    pub close_delay_ms: u32,
-    pub tab_color: String,
-    pub tab_opacity: f64,
-    pub panel_width: u32,
-    pub font_size: u32,
     pub show_username: bool,
     pub user_copy_button: bool,
     pub totp_button: bool,
@@ -60,13 +52,6 @@ impl Default for LocalSettings {
             tab_ratio: 0.25,
             tab_moved: 0,
             tab_visible: true,
-            open_mode: "hover".into(),
-            open_delay_ms: 0,
-            close_delay_ms: 100,
-            tab_color: "#141414".into(),
-            tab_opacity: 0.85,
-            panel_width: 344,
-            font_size: 14,
             show_username: true,
             user_copy_button: false,
             totp_button: true,
@@ -108,29 +93,13 @@ impl LocalSettings {
     }
 
     pub fn sanitized(mut self) -> Self {
-        // 0.1 → 0.2: 0/100 ms in place of the old default delays (150/400 ms).
-        if self.version < 2 {
-            if self.open_delay_ms == 150 {
-                self.open_delay_ms = 0;
-            }
-            if self.close_delay_ms == 400 {
-                self.close_delay_ms = 100;
-            }
-        }
         // 0.2 → 0.2.1: the clipboard is not cleared by default (in place of the old default of 15 s).
         if self.version < 3 && self.clipboard_seconds == 15 {
             self.clipboard_seconds = 0;
         }
-        // 0.7.0: the tab's default colour is Perecix black; whoever chose another one keeps it.
-        if self.version < 4 && self.tab_color.eq_ignore_ascii_case("#0F172A") {
-            self.tab_color = "#141414".into();
-        }
         self.version = SETTINGS_VERSION;
         if !["left", "right", "top", "bottom"].contains(&self.tab_edge.as_str()) {
             self.tab_edge = "right".into();
-        }
-        if !["hover", "click"].contains(&self.open_mode.as_str()) {
-            self.open_mode = "hover".into();
         }
         if !["light", "dark", "system"].contains(&self.theme.as_str()) {
             self.theme = "light".into();
@@ -139,11 +108,6 @@ impl LocalSettings {
             self.language = "system".into();
         }
         self.tab_ratio = if self.tab_ratio.is_finite() { self.tab_ratio.clamp(0.0, 1.0) } else { 0.25 };
-        self.tab_opacity = if self.tab_opacity.is_finite() { self.tab_opacity.clamp(0.2, 1.0) } else { 0.85 };
-        self.open_delay_ms = self.open_delay_ms.min(2000);
-        self.close_delay_ms = self.close_delay_ms.clamp(100, 5000);
-        self.panel_width = self.panel_width.clamp(260, 560);
-        self.font_size = self.font_size.clamp(11, 20);
         self.autolock_minutes = self.autolock_minutes.min(24 * 60);
         self.clipboard_seconds = self.clipboard_seconds.min(600);
         self
@@ -171,6 +135,15 @@ mod tests {
         assert_eq!((s.language.as_str(), s.autolock_minutes, s.theme.as_str(), s.version), ("hu", 7, "dark", SETTINGS_VERSION));
         // There is a vault, but the app has never saved the settings yet.
         assert_eq!(load("vault-only", None, true).language, "hu");
+    }
+
+    /// The settings of 0.11.5 had the tab's look and timing too.
+    #[test]
+    fn the_tab_stays_where_it_was() {
+        let old = r##"{"version": 5, "language": "en", "tab_edge": "left", "tab_monitor": "\\\\.\\DISPLAY2", "tab_ratio": 0.7, "tab_moved": 1790000000000, "tab_visible": false,
+            "open_mode": "click", "open_delay_ms": 300, "close_delay_ms": 900, "tab_color": "#1D4ED8", "tab_opacity": 0.4, "panel_width": 480, "font_size": 18, "url_button": true}"##;
+        let s = load("look", Some(old), true);
+        assert_eq!((s.tab_edge.as_str(), s.tab_monitor.as_str(), s.tab_ratio, s.tab_moved, s.tab_visible, s.url_button), ("left", r"\\.\DISPLAY2", 0.7, 1790000000000, false, true));
     }
 
     #[test]

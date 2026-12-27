@@ -13,8 +13,8 @@ name*).
 - `crates/vault-core`: the core: encryption, data model, merging, generator, TOTP, checks (Rust, with tests)
 - `app/src-tauri`: the desktop app (Tauri 2): tab, panel, editor window, tray icon, sync
 - `app/src`: the interface (Svelte + TypeScript), the same one runs in the Android app
-- [perecix-common](https://github.com/gyorgyreti/perecix-common): what the Perecix apps have in common (the tabs keeping beside
-  each other, the look of the tab, the logo, the colours) is in a repository of its own
+- [perecix-common](https://github.com/gyorgyreti/perecix-common): what the Perecix apps have in common (the tab at the edge
+  of the screen with its panel, the logo, the colours) is in a repository of its own
 - `.github/workflows`: GitHub builds the installers with these
 
 ## Installing
@@ -80,9 +80,8 @@ you forget the master password, only this can unlock the vault.
 the tab opens or closes it. The panel's pin button keeps it open. Grab it and drag: it can go to the
 left, right, top or bottom edge of any monitor, and it lands exactly where you see it while dragging;
 its place is saved separately on each computer. Right-click on the tab: editor, lock, settings, hide the tab. The tabs of the other Perecix
-apps make room for it on the way (one it has only pushed aside springs back), and it makes room for them (they share only where their tabs are). If you lost
-it, the editor's **Where is the tab?** button (or the tray icon's menu) shows it and makes it flash. Opening by a click can
-be chosen in the Settings.
+apps make room for it on the way (one it has only pushed aside springs back), and it makes room for them (they share only where their tabs are). It is
+the same component in every Perecix app. The Settings and the tray icon's menu can hide it and bring it back.
 
 **The panel:** searches as you type; the green copy icon copies the password (it turns into a tick); a click on the grey
 user name under the title copies the user name; the six-digit number is the 2FA code (a click copies it). With the
@@ -138,7 +137,7 @@ favorites and the tags show both types, with the keys at the end under their own
   there: the line breaks of a value with several lines can get lost.
 
 **Tray icon** (next to the clock on Windows, in the menu bar on macOS): click: editor; right-click: panel, lock,
-show/hide the tab, put the tab back in its place, quit. When its window is closed, the app goes on running in the
+the tab at the edge of the screen on or off, quit. When its window is closed, the app goes on running in the
 background.
 
 ## Security
@@ -177,6 +176,8 @@ If it is missing, `google_client.json` has to be loaded by hand in the app (Sett
 ```
 cargo test -p vault-core          # the core's tests (URL matching too)
 cd app && npm ci && npm run check # type check of the interface
+cargo build -p george-safe --features drive,tauri/custom-protocol   # (after npm run bridge && npm run build)
+python3 app/test/drive.py target/debug/george-safe   # the tab of the real app, with a vault of its own
 cd app && npx tauri dev           # run in development mode
 cd app && npx tauri build         # installer for this machine
 ```

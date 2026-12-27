@@ -6,14 +6,13 @@ import { initLang } from './lib/i18n';
 import Tab from './views/Tab.svelte';
 import Panel from './views/Panel.svelte';
 import Editor from './views/Editor.svelte';
-import Hint from './views/Hint.svelte';
 
 const hash = location.hash.replace(/^#/, '');
 const view = hash.split('/')[0] || 'editor';
 const target = document.getElementById('app')!;
 document.body.dataset.view = view;
 
-const Component = view === 'tab' ? Tab : view === 'panel' ? Panel : view === 'hint' ? Hint : Editor;
+const Component = view === 'tab' ? Tab : view === 'tab-panel' ? Panel : Editor;
 initLang().then(() => mount(Component, { target, props: { route: hash.split('/').slice(1).join('/') } }));
 
 // Change of language: the window reloads in the new language; the editor stays on the language chooser's page.

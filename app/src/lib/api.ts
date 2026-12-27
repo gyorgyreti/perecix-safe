@@ -181,13 +181,6 @@ export interface LocalSettings {
   tab_ratio: number;
   tab_moved: number;
   tab_visible: boolean;
-  open_mode: 'hover' | 'click';
-  open_delay_ms: number;
-  close_delay_ms: number;
-  tab_color: string;
-  tab_opacity: number;
-  panel_width: number;
-  font_size: number;
   show_username: boolean;
   user_copy_button: boolean;
   totp_button: boolean;
@@ -205,6 +198,11 @@ export interface LocalSettings {
   google_email: string;
   sync_enabled: boolean;
   version: number;
+}
+
+export interface TabLook {
+  edge: string;
+  dragging: boolean;
 }
 
 export interface Finding {
@@ -292,8 +290,6 @@ export const api = {
   setSettings: (settings: LocalSettings) => invoke<void>('set_settings', { settings }),
   getShared: () => invoke<SharedSettings>('get_shared'),
   setShared: (shared: SharedSettings) => invoke<void>('set_shared', { shared }),
-  resetTab: () => invoke<void>('reset_tab'),
-  locateTab: () => invoke<string>('locate_tab'),
   changePassword: (old: string, nw: string) => invoke<boolean>('change_password', { old, new: nw }),
   createRecovery: () => invoke<string>('create_recovery_key'),
   removeRecovery: () => invoke<void>('remove_recovery_key'),
@@ -305,11 +301,14 @@ export const api = {
   importCommit: () => invoke<number>('import_commit'),
   importCancel: () => invoke<void>('import_cancel'),
   openEditor: (route?: string) => invoke<void>('open_editor', { route }),
+  tabLook: () => invoke<TabLook>('tab_look'),
+  tabDragStart: () => invoke<void>('tab_drag_start'),
+  tabDragEnd: () => invoke<void>('tab_drag_end'),
+  tabToggle: () => invoke<void>('tab_toggle'),
+  tabClose: () => invoke<void>('tab_close'),
+  tabHeight: (h: number) => invoke<void>('tab_height', { h }),
   panelPin: (pinned: boolean) => invoke<void>('panel_pin', { pinned }),
-  panelToggleFromTab: () => invoke<void>('panel_toggle_from_tab'),
-  panelClose: () => invoke<void>('panel_close'),
-  panelResize: (height: number) => invoke<void>('panel_resize', { height }),
-  panelState: () => invoke<[boolean, boolean]>('panel_state'),
+  panelPinned: () => invoke<boolean>('panel_pinned'),
   lockedNames: () => invoke<LockedName[]>('locked_names'),
   quit: () => invoke<void>('quit'),
   syncLogin: () => invoke<string>('sync_login'),

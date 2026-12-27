@@ -17,14 +17,6 @@
   // asking: another question is open, so the floating padlock is not offered yet.
   let { status, asking = false, route = $bindable('') }: { status: Status; asking?: boolean; route?: string } = $props();
 
-  let locateMsg = $state('');
-  let locateTimer: ReturnType<typeof setTimeout> | undefined;
-  async function locate() {
-    locateMsg = await api.locateTab();
-    clearTimeout(locateTimer);
-    locateTimer = setTimeout(() => (locateMsg = ''), 6000);
-  }
-
   // On a narrow screen (phone) the navigation slides in as a drawer, and the list and the details
   // are shown one after the other, not side by side.
   const mq = matchMedia('(max-width: 760px)');
@@ -202,8 +194,6 @@
     <button class="nav" class:active={route === 'generator'} onclick={() => go('generator')}><Icon name="dice" />{tr('Jelszógenerátor', 'Password generator')}</button>
     <div class="grow"></div>
     <div class="sync" title={status.sync.error || ''}><Icon name="cloud" size={14} />{syncText}</div>
-    {#if !isMobile}<button class="nav" onclick={locate} title={locateMsg}><Icon name="tab" />{tr('Hol a fül?', 'Where is the tab?')}</button>{/if}
-    {#if locateMsg}<div class="locate" role="status">{locateMsg}</div>{/if}
     <button class="nav" class:active={route.startsWith('settings')} onclick={() => go('settings')}><Icon name="settings" />{tr('Beállítások', 'Settings')}</button>
     <button class="nav" onclick={() => api.lock()}><Icon name="lock" />{tr('Zárolás', 'Lock')}</button>
   </nav>
@@ -331,12 +321,6 @@
   .shell.narrow .rekey {
     left: 12px;
     right: 12px;
-  }
-  .locate {
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--accent-ink);
-    padding: 2px 12px 8px 38px;
   }
   .shell {
     display: flex;
