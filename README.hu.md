@@ -14,8 +14,8 @@ A program korábbi neve George Safe volt; a meglévő telepítések a beépítet
 - `crates/vault-core` – a mag: titkosítás, adatmodell, összefésülés, generátor, TOTP, ellenőrzés (Rust, tesztekkel)
 - `app/src-tauri` – az asztali alkalmazás (Tauri 2): fül, panel, szerkesztő ablak, tálcaikon, szinkron
 - `app/src` – a felület (Svelte + TypeScript), ugyanez fut az androidos appban is
-- [perecix-common](https://github.com/gyorgyreti/perecix-common) – ami a Perecix appokban közös (a fülek egymás mellé állása, a
-  fül kinézete, a logó, a színek), az külön tárhelyen van
+- [perecix-common](https://github.com/gyorgyreti/perecix-common) – ami a Perecix appokban közös (a képernyő szélén
+  lévő fül a paneljével, a logó, a színek), az külön tárhelyen van
 - `.github/workflows` – a GitHub ezekkel építi a telepítőket
 
 ## Telepítés
@@ -79,8 +79,8 @@ a meglévő széf letöltése a Google-fiókodból. Feloldás után érdemes **h
 **A fül:** egeret rá → azonnal kinyílik a panel; egér el a fülről és a panelről → 100 ms után bezárul.
 Kattintás a fülre: nyit vagy zár. A panel rögzítő gombjával nyitva tartható.
 Fogd meg és húzd: bármelyik monitor bal, jobb, felső vagy alsó szélére teheted, és pontosan ott marad, ahol húzás közben
-látod; a helye gépenként mentődik. A többi Perecix app füle közben helyet ad neki (amelyiket csak arrébb tolta, az visszarugózik a helyére), és ez is helyet ad azoknak (az appok csak a fülük helyét osztják meg egymással). Jobb klikk a fülön: szerkesztő, zárolás, beállítások, fül elrejtése. Ha elveszett, a szerkesztő **Hol a fül?** gombja (vagy a tálcaikon menüje) megmutatja és felvillantja. A Beállításokban
-kattintásra nyitás is választható.
+látod; a helye gépenként mentődik. A többi Perecix app füle közben helyet ad neki (amelyiket csak arrébb tolta, az visszarugózik a helyére), és ez is helyet ad azoknak (az appok csak a fülük helyét osztják meg egymással). Jobb klikk a fülön: szerkesztő, zárolás, beállítások, fül elrejtése. A fül minden Perecix appban ugyanaz a komponens. A Beállításokban
+és a tálcaikon menüjében elrejthető és visszahozható.
 
 **A panel:** keresés gépelés közben; a zöld másolás ikon a jelszót másolja (pipára vált); a név alatti
 szürke felhasználónévre kattintva a felhasználónév másolódik; a hatjegyű szám a 2FA-kód (kattintásra
@@ -137,7 +137,7 @@ megtalálja. A kedvencek és a címkék mindkét típust mutatják, a kulcsokat 
   több soros érték sortörései elveszhetnek.
 
 **Tálcaikon** (Windowson az óra mellett, macOS-en a menüsorban): kattintás – szerkesztő; jobb klikk –
-panel, zárolás, fül megjelenítése/elrejtése, fül helyének visszaállítása, kilépés. Az ablak bezárásakor a
+panel, zárolás, a képernyő szélén lévő fül be- és kikapcsolása, kilépés. Az ablak bezárásakor a
 program a háttérben fut tovább.
 
 ## Biztonság
@@ -178,6 +178,8 @@ betölteni (Beállítások › Szinkron).
 ```
 cargo test -p vault-core          # a mag tesztjei (az URL-egyezésé is)
 cd app && npm ci && npm run check # a felület típusellenőrzése
+cargo build -p george-safe --features drive,tauri/custom-protocol   # (az npm run bridge && npm run build után)
+python3 app/test/drive.py target/debug/george-safe   # az igazi app füle, saját próbaszéffel
 cd app && npx tauri dev           # futtatás fejlesztői módban
 cd app && npx tauri build         # telepítő az adott gépre
 ```

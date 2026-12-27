@@ -19,7 +19,7 @@ VERSIONED = ["Cargo.toml", "Cargo.lock", "app/package.json", "app/package-lock.j
 # The files whose trials can be told, and the parts of the Android trial they need. Encryption, storage, unlocking, sync,
 # sign-in and the updater are left out on purpose: they need everything.
 PARTS = {
-    r"app/src/views/(Tab|Hint|Panel)\.svelte|extension/.*": ["start"],  # on computers only, where every trial runs
+    r"app/src/views/(Tab|Panel)\.svelte|extension/.*": ["start"],  # on computers only, where every trial runs
     r"app/src/(editor/(Audit|EntryDetail|EntryForm|EntryList|Generator|GeneratorPage|Strength)\.svelte|lib/(Icon|Logo)\.svelte|lib/base\.css)": ["app"],
     r"app/src/(editor/(Main|Settings)\.svelte|views/Editor\.svelte|lib/back\.ts)": ["sign-in", "app", "panel", "restart"],
     r"app/src/(editor/BubbleOffer\.svelte|lib/bubble\.ts)": ["app", "panel", "restart"],

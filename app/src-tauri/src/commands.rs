@@ -861,14 +861,10 @@ pub fn set_settings(app: AppHandle, settings: LocalSettings) -> Res<()> {
     if new.hide_from_capture != old.hide_from_capture {
         windows::apply_capture_protection(&app);
     }
-    if let Some(tab) = app.get_webview_window(windows::TAB) {
-        if new.tab_visible {
-            let _ = tab.show();
-        } else {
-            let _ = tab.hide();
-        }
+    #[cfg(desktop)]
+    if new.tab_visible != old.tab_visible {
+        crate::tab_changed(&app);
     }
-    windows::place_tab(&app);
     if new.language != old.language {
         crate::lang::apply(&new.language);
         crate::language_changed(&app);
@@ -897,18 +893,6 @@ pub fn set_shared(app: AppHandle, shared: SharedSettings) -> Res<()> {
         Ok(())
     })?;
     persist(&app)
-}
-
-#[tauri::command]
-pub fn locate_tab(app: AppHandle) -> String {
-    let r = windows::locate_tab(&app);
-    let _ = app.emit("settings-changed", ());
-    r
-}
-
-#[tauri::command]
-pub fn reset_tab(app: AppHandle) {
-    windows::reset_tab(&app);
 }
 
 #[tauri::command]
@@ -1152,48 +1136,9 @@ pub fn import_cancel(st: State<AppState>) {
 // Asynchronous, because it may create a window (from a synchronous command this can deadlock on Windows).
 #[tauri::command]
 pub async fn open_editor(app: AppHandle, route: Option<String>) {
-    windows::hide_panel(&app);
+    #[cfg(desktop)]
+    perecix_tabs::window::hide_panel(&app);
     windows::open_editor(&app, route.as_deref());
-}
-
-#[tauri::command]
-pub fn panel_pin(app: AppHandle, pinned: bool) {
-    let st = app.state::<AppState>();
-    st.pinned.store(pinned, std::sync::atomic::Ordering::Relaxed);
-    if pinned && !st.panel_open.load(std::sync::atomic::Ordering::Relaxed) {
-        windows::show_panel(&app, true);
-    }
-    let _ = app.emit("pin-state", pinned);
-}
-
-#[tauri::command]
-pub fn panel_toggle_from_tab(app: AppHandle) {
-    windows::toggle_from_tab(&app);
-}
-
-#[tauri::command]
-pub fn tab_drag_start(app: AppHandle) {
-    windows::start_drag(&app);
-}
-
-#[tauri::command]
-pub fn tab_drag_end(app: AppHandle) {
-    windows::end_drag(&app);
-}
-
-#[tauri::command]
-pub fn panel_close(app: AppHandle) {
-    windows::hide_panel(&app);
-}
-
-#[tauri::command]
-pub fn panel_resize(app: AppHandle, height: f64) {
-    windows::set_panel_height(&app, height);
-}
-
-#[tauri::command]
-pub fn panel_state(st: State<AppState>) -> (bool, bool) {
-    (st.panel_open.load(std::sync::atomic::Ordering::Relaxed), st.is_pinned())
 }
 
 #[tauri::command]

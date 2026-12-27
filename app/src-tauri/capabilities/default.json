@@ -4,9 +4,8 @@
   "description": "The windows of Perecix Safe: tab, panel, editor",
   "windows": [
     "tab",
-    "panel",
-    "editor",
-    "hint"
+    "tab-panel",
+    "editor"
   ],
   "permissions": [
     "core:default",

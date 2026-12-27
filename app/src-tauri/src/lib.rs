@@ -9,6 +9,8 @@ mod bridge;
 #[cfg_attr(mobile, path = "mobile/clipboard.rs")]
 mod clipboard;
 mod commands;
+#[cfg(feature = "drive")]
+mod drive;
 #[cfg_attr(mobile, path = "mobile/idle.rs")]
 mod idle;
 mod keystore;
@@ -22,6 +24,8 @@ mod settings;
 mod state;
 mod store;
 mod sync;
+#[cfg(desktop)]
+mod tab;
 #[cfg_attr(mobile, path = "mobile/updater.rs")]
 mod updater;
 #[cfg_attr(mobile, path = "mobile/windows.rs")]
@@ -30,7 +34,7 @@ mod windows;
 use std::time::{Duration, Instant};
 
 #[cfg(desktop)]
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 #[cfg(desktop)]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
@@ -39,6 +43,7 @@ use state::AppState;
 
 /// The name of the data folder. The app's old name, and it stays so: the users' vault is here.
 /// (The bridge uses it too: crates/george-safe-bridge.)
+#[cfg_attr(feature = "drive", allow(dead_code))]
 const DATA_DIR: &str = "George Safe";
 
 /// Automatic start. The entry keeps its old name, so the user's earlier choice stays valid after
@@ -56,28 +61,53 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let open = MenuItem::with_id(app, "open", tr!("Szerkesztő megnyitása", "Open editor"), true, None::<&str>)?;
     let panel = MenuItem::with_id(app, "panel", tr!("Panel megnyitása", "Open panel"), true, None::<&str>)?;
     let lock = MenuItem::with_id(app, "lock", tr!("Zárolás", "Lock"), true, None::<&str>)?;
-    let tab = MenuItem::with_id(app, "tab", tr!("Fül megjelenítése vagy elrejtése", "Show or hide the tab"), true, None::<&str>)?;
-    let locate = MenuItem::with_id(app, "locate", tr!("Hol a fül?", "Where is the tab?"), true, None::<&str>)?;
-    let reset = MenuItem::with_id(app, "reset", tr!("Fül helyének visszaállítása", "Reset tab position"), true, None::<&str>)?;
+    let visible = app.state::<AppState>().settings.lock().tab_visible;
+    let tab = CheckMenuItem::with_id(app, "tab", tr!("Fül a képernyő szélén", "Tab at the edge of the screen"), true, visible, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", tr!("Kilépés", "Quit"), true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    Menu::with_items(app, &[&open, &panel, &lock, &sep, &locate, &tab, &reset, &sep2, &quit])
+    Menu::with_items(app, &[&open, &panel, &lock, &sep, &tab, &sep2, &quit])
+}
+
+/// The tab has been turned on or off, or the language is another: the tab and the tray menu follow it.
+#[cfg(desktop)]
+fn tab_changed(app: &AppHandle) {
+    perecix_tabs::window::apply(app);
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id("main"), tray_menu(app)) {
+        let _ = tray.set_menu(Some(menu));
+    }
 }
 
 /// After a change of language: the tray menu and the window titles in the new language; the windows and the extension are told.
 pub fn language_changed(app: &AppHandle) {
     #[cfg(desktop)]
-    {
-        if let (Some(tray), Ok(menu)) = (app.tray_by_id("main"), tray_menu(app)) {
-            let _ = tray.set_menu(Some(menu));
-        }
-        if let Some(t) = app.get_webview_window(windows::TAB) {
-            let _ = t.set_title(windows::tab_title());
-        }
-    }
+    tab_changed(app);
     bridge::language_changed();
     let _ = app.emit("language-changed", ());
+}
+
+#[cfg(desktop)]
+fn on_menu(app: &AppHandle, id: &str) {
+    match id {
+        "open" => windows::open_editor(app, None),
+        "panel" => tab::toggle_panel(app),
+        "lock" => state::lock(app),
+        "tab" => {
+            let st = app.state::<AppState>();
+            {
+                let mut s = st.settings.lock();
+                s.tab_visible = !s.tab_visible;
+            }
+            st.save_settings();
+            tab_changed(app);
+            let _ = app.emit("settings-changed", ());
+        }
+        "quit" => {
+            state::lock(app);
+            app.exit(0);
+        }
+        _ => {}
+    }
 }
 
 #[cfg(desktop)]
@@ -88,37 +118,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("Perecix Safe")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, ev| match ev.id().as_ref() {
-            "open" => windows::open_editor(app, None),
-            "panel" => windows::toggle_panel_focused(app),
-            "lock" => state::lock(app),
-            "tab" => {
-                let st = app.state::<AppState>();
-                let visible = {
-                    let mut s = st.settings.lock();
-                    s.tab_visible = !s.tab_visible;
-                    s.tab_visible
-                };
-                st.save_settings();
-                if let Some(t) = app.get_webview_window(windows::TAB) {
-                    let _ = if visible { t.show() } else { t.hide() };
-                }
-                if !visible {
-                    windows::hide_panel(app);
-                }
-                let _ = app.emit("settings-changed", ());
-            }
-            "reset" => windows::reset_tab(app),
-            "locate" => {
-                windows::locate_tab(app);
-                let _ = app.emit("settings-changed", ());
-            }
-            "quit" => {
-                state::lock(app);
-                app.exit(0);
-            }
-            _ => {}
-        })
+        .on_menu_event(|app, ev| on_menu(app, ev.id().as_ref()))
         .on_tray_icon_event(|tray, ev| {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = ev {
                 windows::open_editor(tray.app_handle(), None);
@@ -180,6 +180,13 @@ fn spawn_guard(app: AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    // Beside the user's own running one.
+    #[cfg(feature = "drive")]
+    {
+        context.config_mut().identifier += ".test";
+    }
     let builder = tauri::Builder::default();
     #[cfg(desktop)]
     let builder = builder
@@ -197,7 +204,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();
+            #[cfg(not(feature = "drive"))]
             let data_dir = app.path().data_dir().map(|d| d.join(DATA_DIR)).unwrap_or_else(|_| std::path::PathBuf::from("."));
+            #[cfg(feature = "drive")]
+            let data_dir = drive::folder();
             std::fs::create_dir_all(&data_dir).ok();
             #[cfg(mobile)]
             {
@@ -214,8 +224,10 @@ pub fn run() {
 
             #[cfg(desktop)]
             build_tray(&handle)?;
-            windows::create_tab_and_panel(&handle)?;
-            windows::spawn_hover_watcher(handle.clone());
+            #[cfg(desktop)]
+            tab::start(&handle)?;
+            #[cfg(feature = "drive")]
+            drive::start(&handle);
             spawn_guard(handle.clone());
             sync::spawn(handle.clone());
             updater::spawn(handle.clone());
@@ -273,8 +285,6 @@ pub fn run() {
             commands::set_settings,
             commands::get_shared,
             commands::set_shared,
-            commands::reset_tab,
-            commands::locate_tab,
             commands::change_password,
             commands::create_recovery_key,
             commands::remove_recovery_key,
@@ -286,13 +296,22 @@ pub fn run() {
             commands::import_commit,
             commands::import_cancel,
             commands::open_editor,
-            commands::panel_pin,
-            commands::panel_toggle_from_tab,
-            commands::tab_drag_start,
-            commands::tab_drag_end,
-            commands::panel_close,
-            commands::panel_resize,
-            commands::panel_state,
+            #[cfg(desktop)]
+            tab::tab_look,
+            #[cfg(desktop)]
+            tab::tab_drag_start,
+            #[cfg(desktop)]
+            tab::tab_drag_end,
+            #[cfg(desktop)]
+            tab::tab_toggle,
+            #[cfg(desktop)]
+            tab::tab_close,
+            #[cfg(desktop)]
+            tab::tab_height,
+            #[cfg(desktop)]
+            tab::panel_pin,
+            #[cfg(desktop)]
+            tab::panel_pinned,
             commands::quit,
             commands::sync_login,
             commands::sync_logout,
@@ -307,7 +326,7 @@ pub fn run() {
             commands::browser_info,
             commands::browser_unpair,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("Perecix Safe did not start")
         .run(|_app, ev| match ev {
             // Closing the windows does not quit: the app goes on running in the tray.

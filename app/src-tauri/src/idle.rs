@@ -73,26 +73,3 @@ pub fn screen_locked() -> bool {
         false
     }
 }
-
-/// Whether the left mouse button is pressed (if the system tells it).
-pub fn mouse_left_down() -> Option<bool> {
-    #[cfg(windows)]
-    unsafe {
-        use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
-        // VK_LBUTTON = 0x01; the top bit shows whether it is pressed right now.
-        Some((GetAsyncKeyState(0x01) as u16 & 0x8000) != 0)
-    }
-    #[cfg(target_os = "macos")]
-    unsafe {
-        #[link(name = "ApplicationServices", kind = "framework")]
-        extern "C" {
-            fn CGEventSourceButtonState(state: i32, button: u32) -> bool;
-        }
-        // kCGEventSourceStateHIDSystemState = 1, kCGMouseButtonLeft = 0
-        Some(CGEventSourceButtonState(1, 0))
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        None
-    }
-}

@@ -393,15 +393,8 @@
       <h2>{tr('Fül és panel', 'Tab and panel')}</h2>
       <p class="muted">{tr('Ezek a beállítások csak erre a gépre vonatkoznak, kivéve a lista sorrendjét.', 'These settings apply to this computer only, except for the list order.')}</p>
       <section>
-        <h3>{tr('Nyitás és zárás', 'Opening and closing')}</h3>
-        <div class="radios">
-          <label class:on={s.open_mode === 'hover'}><input type="radio" bind:group={s.open_mode} value="hover" onchange={commit} />{tr('Egérrel rámutatva', 'On hover')}</label>
-          <label class:on={s.open_mode === 'click'}><input type="radio" bind:group={s.open_mode} value="click" onchange={commit} />{tr('Kattintásra', 'On click')}</label>
-        </div>
-        <div class="grid2">
-          <label class="range">{tr('Nyitás késleltetése', 'Opening delay')}: {s.open_delay_ms} ms<input type="range" min="0" max="800" step="50" bind:value={s.open_delay_ms} oninput={commit} disabled={s.open_mode === 'click'} /></label>
-          <label class="range">{tr('Zárás késleltetése', 'Closing delay')}: {s.close_delay_ms} ms<input type="range" min="100" max="1500" step="50" bind:value={s.close_delay_ms} oninput={commit} disabled={s.open_mode === 'click'} /></label>
-        </div>
+        <label class="check"><input type="checkbox" bind:checked={s.tab_visible} onchange={commit} />{tr('Fül a képernyő szélén', 'Tab at the edge of the screen')}</label>
+        <p class="muted small">{tr('Ha ráviszed az egeret, megnyílik a jelszavaid listája. Bármelyik szélre húzhatod.', 'Move the pointer to it to open the list of your passwords. Drag it to any edge.')}</p>
       </section>
       <section>
         <h3>{tr('A lista sorai', 'List rows')}</h3>
@@ -414,29 +407,6 @@
             <select bind:value={shared.tab_sort} onchange={commitShared}><option value="manual">{tr('Kézi (húzással, A fülön nézetben)', 'Manual (by dragging, in the On the tab view)')}</option><option value="alpha">{tr('Betűrendben', 'Alphabetical')}</option><option value="recent">{tr('Legutóbb használt elöl', 'Most recently used first')}</option></select>
           </label>
         {/if}
-      </section>
-      <section>
-        <h3>{tr('Megjelenés', 'Appearance')}</h3>
-        <div class="line">{tr('A fül színe', 'Tab color')}
-          <div class="colors">
-            {#each ['#141414', '#4E7364', '#1D4ED8', '#B45309', '#6D28D9'] as c}
-              <button class="sw" class:on={s.tab_color.toLowerCase() === c.toLowerCase()} style="background:{c}" aria-label={tr(`Szín ${c}`, `Color ${c}`)} onclick={() => ((s!.tab_color = c), commit())}></button>
-            {/each}
-          </div>
-        </div>
-        <div class="grid3">
-          <label class="range">{tr('Átlátszóság', 'Opacity')}: {Math.round(s.tab_opacity * 100)}%<input type="range" min="0.2" max="1" step="0.05" bind:value={s.tab_opacity} oninput={commit} /></label>
-          <label class="range">{tr('A panel szélessége', 'Panel width')}: {s.panel_width} px<input type="range" min="280" max="520" step="8" bind:value={s.panel_width} oninput={commit} /></label>
-          <label class="range">{tr('Betűméret', 'Font size')}: {s.font_size} px<input type="range" min="12" max="18" bind:value={s.font_size} oninput={commit} /></label>
-        </div>
-        <label class="check"><input type="checkbox" bind:checked={s.tab_visible} onchange={commit} />{tr('A fül látszik', 'Show the tab')}</label>
-        <div class="line">
-          <span>{tr('A fül helye', 'Tab position')}: {({ left: tr('bal szél', 'left edge'), right: tr('jobb szél', 'right edge'), top: tr('felső szél', 'top edge'), bottom: tr('alsó szél', 'bottom edge') } as Record<string, string>)[s.tab_edge]}, {Math.round(s.tab_ratio * 100)}%{s.tab_monitor ? `, ${s.tab_monitor}` : ''}</span>
-          <div class="btns">
-            <button class="btn" onclick={async () => flash(await api.locateTab())}>{tr('Hol a fül?', 'Where is the tab?')}</button>
-            <button class="btn" onclick={() => api.resetTab()}>{tr('Hely visszaállítása', 'Reset position')}</button>
-          </div>
-        </div>
       </section>
     {:else if s && page === 'security'}
       <h2>{tr('Biztonság', 'Security')}</h2>
@@ -763,54 +733,6 @@
     display: flex;
     gap: 10px;
     align-items: center;
-  }
-  .radios {
-    display: flex;
-    gap: 10px;
-  }
-  .radios label {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 10px 14px;
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    cursor: pointer;
-  }
-  .radios label.on {
-    border: 2px solid var(--accent-line);
-    background: var(--accent-softer);
-  }
-  .grid2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .grid3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .range {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .colors {
-    display: flex;
-    gap: 10px;
-  }
-  .sw {
-    width: 30px;
-    height: 30px;
-    border-radius: 15px;
-    border: 0;
-  }
-  .sw.on {
-    outline: 3px solid var(--accent-line);
-    outline-offset: 2px;
   }
   .pwform {
     display: flex;
