@@ -120,7 +120,7 @@ def find(text, seconds=20):
 
 
 def tap_first(text, then, later=0):
-    """The first touch on a window that has just opened can get lost on a busy phone: then once more."""
+    """The first touch on a window or a page that has just opened can get lost on a busy phone: then once more."""
     tap(text, later=later)
     end = time.time() + 6
     while not visible(then):
@@ -498,7 +498,7 @@ def allow_padlock():
     shot("entry")
     tap("^Save$")
     find("^Edit$")
-    tap("^Back$")
+    tap_first("^Back$", "^New entry$")
     tap("^New entry$")
     sh("input text 'Private'")
     tap("^Keys$")
@@ -518,7 +518,8 @@ def switched(name):
         if len(raw) > size > 0:
             break
         print(f"only {len(raw)} bytes of the picture came", flush=True)
-    at = len(raw) - size + (((y1 + y2) // 2) * width + x1 + (x2 - x1) // 5) * 4
+    # Above the left end of the tick, which is white itself.
+    at = len(raw) - size + ((y1 + (y2 - y1) // 4) * width + x1 + (x2 - x1) // 3) * 4
     assert 0 <= at < len(raw), f"the box is at {box.get('bounds')}, the picture is {width} wide and has {len(raw)} bytes"
     return raw[at] < 128
 

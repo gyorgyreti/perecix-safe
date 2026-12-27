@@ -73,7 +73,7 @@
     <label class="range">{tr('Szavak', 'Words')}: {s.words}<input type="range" min="3" max="10" bind:value={s.words} oninput={changed} /></label>
     <div class="checks">
       <label><input type="checkbox" bind:checked={s.digits} onchange={changed} />{tr('Egy számjegy is legyen benne', 'Include a digit')}</label>
-      <label class="sep">{tr('Elválasztó', 'Separator')} <select bind:value={s.separator} onchange={changed}><option value="-">{tr('kötőjel (-)', 'hyphen (-)')}</option><option value=".">{tr('pont (.)', 'period (.)')}</option><option value="_">{tr('aláhúzás (_)', 'underscore (_)')}</option><option value=" ">{tr('szóköz', 'space')}</option></select></label>
+      <label class="sep">{tr('Elválasztó', 'Separator')} <select class="input" bind:value={s.separator} onchange={changed}><option value="-">{tr('kötőjel (-)', 'hyphen (-)')}</option><option value=".">{tr('pont (.)', 'period (.)')}</option><option value="_">{tr('aláhúzás (_)', 'underscore (_)')}</option><option value=" ">{tr('szóköz', 'space')}</option></select></label>
     </div>
   {/if}
   <div class="actions">
@@ -141,13 +141,6 @@
     display: flex;
     gap: 8px;
     align-items: center;
-  }
-  .sep select {
-    height: 32px;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    background: var(--surface);
-    padding: 0 8px;
   }
   .actions {
     display: flex;
