@@ -111,9 +111,13 @@ def drag(start, to):
 
 
 picture("tab-1-before")
-# The first press already has to take hold of it. It gets only a little over the other one.
-goal = drag(start, its - long * 0.7)
+# The first press already has to take hold of it. It gets only a little over the other one. (It is taken hold of where the mouse
+# is when the app hears of it: on a slow machine up to SLOW behind.)
+SLOW = 14 * short / 18
+goal = drag(start, its - long * 0.6)
 moving = read("now.moving")
+behind = its - long * 0.6 - at(moving["wish"]["ratio"])
+print(f"::notice title=Tab::it is {behind:.0f} behind the mouse")
 picture("tab-2-pushing")
 check(at(dict(moving["places"]).get("notes", 0.6)) - its > long * 0.2, f"the other one is not told to make room: {moving}")
 mouse(x, goal, "up")
@@ -134,7 +138,7 @@ goal = drag(start, its + long / 4)
 moving = read("now.moving")
 seen, aside = at(moving["wish"]["ratio"]), at(dict(moving["places"]).get("notes", 0.6))
 picture("tab-4-held")
-check(abs(seen - its - long / 4) < 14 * short / 18, f"it is not under the mouse: at {seen} instead of {its + long / 4}")
+check(abs(seen - its - long / 4) < SLOW, f"it is not under the mouse: at {seen} instead of {its + long / 4}")
 check(abs(seen - aside) >= long - 1, f"the other one is not told to make room: {seen}, {aside}")
 mouse(x, goal, "up")
 time.sleep(0.1)
