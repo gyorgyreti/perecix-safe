@@ -222,10 +222,10 @@
 
 <style>
   .pad {
-    padding: 16px 32px;
+    padding: 0 0 12px;
   }
   .detail {
-    padding: 28px 36px;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -261,6 +261,7 @@
     border: 0;
   }
   .fields {
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
     overflow: hidden;
@@ -350,9 +351,18 @@
     flex: 1;
   }
   @media (max-width: 760px) {
-    .detail {
-      padding: 18px 16px 32px;
+    .f {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 4px;
     }
+    .l,
+    .keyrow.open .l,
+    .keyrow .v {
+      grid-column: 1 / -1;
+    }
+  }
+  /* The smallest window has no more room for it than a phone. */
+  @container (max-width: 430px) {
     .f {
       grid-template-columns: minmax(0, 1fr) auto;
       row-gap: 4px;

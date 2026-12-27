@@ -1,10 +1,14 @@
 <script lang="ts">
+  import SettingsBlock from 'perecix-common/SettingsBlock.svelte';
+  import SettingsCard from 'perecix-common/SettingsCard.svelte';
+  import SettingsPage from 'perecix-common/SettingsPage.svelte';
+  import SettingsRow from 'perecix-common/SettingsRow.svelte';
   import { tr, locale } from '../lib/i18n';
   import { onMount } from 'svelte';
   import { api, errText, type Finding, type Breach } from '../lib/api';
   import Icon from '../lib/Icon.svelte';
 
-  let { onOpen }: { onOpen: (id: string) => void } = $props();
+  let { narrow, onOpen }: { narrow: boolean; onOpen: (id: string) => void } = $props();
 
   let findings = $state<Finding[]>([]);
   let breaches = $state<Breach[] | null>(null);
@@ -36,86 +40,50 @@
   const groups = $derived(['weak', 'reused', 'old', 'expired', 'expiring'].map((k) => ({ k, items: findings.filter((f) => f.kind === k) })).filter((g) => g.items.length));
 </script>
 
-<div class="page">
-  <h1>{tr('Biztonsági ellenőrzés', 'Security check')}</h1>
-  {#if error}<div class="error">{error}</div>{/if}
+<SettingsPage title={tr('Biztonsági ellenőrzés', 'Security check')} compact={narrow}>
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-  <section class="card">
-    <div class="ch">
-      <div>
-        <h2>{tr('Kiszivárgott jelszavak', 'Leaked passwords')}</h2>
-        <p class="muted">{tr('A Have I Been Pwned adatbázisa alapján. A jelszavak nem hagyják el a gépet: csak a hash-ük első 5 karaktere megy ki.', 'Based on the Have I Been Pwned database. Your passwords never leave this computer: only the first 5 characters of their hashes are sent.')}</p>
-      </div>
+  <SettingsCard>
+    <SettingsRow text={tr('Kiszivárgott jelszavak', 'Leaked passwords')} hint={tr('A Have I Been Pwned adatbázisa alapján. A jelszavak nem hagyják el a gépet: csak a hash-ük első 5 karaktere megy ki.', 'Based on the Have I Been Pwned database. Your passwords never leave this computer: only the first 5 characters of their hashes are sent.')} buttons>
       <button class="btn primary" onclick={check} disabled={checking}>{checking ? tr('Ellenőrzés…', 'Checking…') : tr('Ellenőrzés most', 'Check now')}</button>
-    </div>
-    {#if breaches}
-      {#if breaches.length === 0}
-        <p class="ok"><Icon name="check" />{tr('Egyik jelszavad sem szerepel ismert adatszivárgásban.', 'None of your passwords appear in a known data breach.')}</p>
-      {:else}
-        {#each breaches as b}
-          <button class="row" onclick={() => onOpen(b.entry_id)}><strong>{b.title}</strong><span class="bad">{tr(`${b.count.toLocaleString(locale)} szivárgásban szerepel – cseréld le`, `Seen ${b.count.toLocaleString(locale)} times in data breaches – change it`)}</span></button>
-        {/each}
-      {/if}
+    </SettingsRow>
+    {#if breaches?.length === 0}
+      <SettingsBlock><p class="ok"><Icon name="check" />{tr('Egyik jelszavad sem szerepel ismert adatszivárgásban.', 'None of your passwords appear in a known data breach.')}</p></SettingsBlock>
     {/if}
-  </section>
+    {#each breaches ?? [] as b}
+      <button class="row" onclick={() => onOpen(b.entry_id)}><strong>{b.title}</strong><span class="bad">{tr(`${b.count.toLocaleString(locale)} szivárgásban szerepel – cseréld le`, `Seen ${b.count.toLocaleString(locale)} times in data breaches – change it`)}</span></button>
+    {/each}
+  </SettingsCard>
 
   {#if groups.length === 0}
-    <section class="card"><p class="ok"><Icon name="check" />{tr('Nincs gyenge, ismételten használt, régi vagy lejárt jelszó.', 'No weak, reused, old or expired passwords.')}</p></section>
+    <SettingsCard><SettingsBlock><p class="ok"><Icon name="check" />{tr('Nincs gyenge, ismételten használt, régi vagy lejárt jelszó.', 'No weak, reused, old or expired passwords.')}</p></SettingsBlock></SettingsCard>
   {/if}
   {#each groups as g}
-    <section class="card">
-      <h2>{LABEL[g.k]} <span class="muted">({g.items.length})</span></h2>
+    <SettingsCard title="{LABEL[g.k]} ({g.items.length})">
       {#each g.items as f}
         <button class="row" onclick={() => onOpen(f.entry_id)}><strong>{f.title}</strong><span class="muted">{f.detail}</span></button>
       {/each}
-    </section>
+    </SettingsCard>
   {/each}
-</div>
+</SettingsPage>
 
 <style>
-  .page {
-    padding: 32px 40px;
-    max-width: 820px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 24px;
-  }
-  h2 {
-    margin: 0 0 6px;
-    font-size: 16px;
-  }
-  p {
-    margin: 0;
-  }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .ch {
-    display: flex;
-    gap: 16px;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
   .row {
     display: flex;
     gap: 12px;
     align-items: baseline;
     justify-content: space-between;
-    padding: 10px 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 16px;
     border: 0;
-    border-top: 1px solid var(--border);
+    border-radius: 11px;
     background: none;
     text-align: left;
+  }
+  .row:not(:first-child) {
+    border-top: 1px solid var(--border);
+    border-radius: 0;
   }
   .row:hover {
     background: var(--surface-2);

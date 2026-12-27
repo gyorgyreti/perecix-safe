@@ -1,4 +1,10 @@
 <script lang="ts">
+  import AboutCard from 'perecix-common/AboutCard.svelte';
+  import MessageBar from 'perecix-common/MessageBar.svelte';
+  import SettingsBlock from 'perecix-common/SettingsBlock.svelte';
+  import SettingsCard from 'perecix-common/SettingsCard.svelte';
+  import SettingsPage from 'perecix-common/SettingsPage.svelte';
+  import SettingsRow from 'perecix-common/SettingsRow.svelte';
   import { tr, locale } from '../lib/i18n';
   import { onMount } from 'svelte';
   import { bubble } from '../lib/bubble';
@@ -8,7 +14,7 @@
   import Generator from './Generator.svelte';
   import Strength from './Strength.svelte';
 
-  let { status, page, onPage }: { status: Status; page: string; onPage: (p: string) => void } = $props();
+  let { status, page, narrow, onPage }: { status: Status; page: string; narrow: boolean; onPage: (p: string) => void } = $props();
 
   let s = $state<LocalSettings | null>(null);
   let shared = $state<SharedSettings | null>(null);
@@ -356,89 +362,63 @@
   }
 </script>
 
-<div class="wrap">
-  <nav aria-label={tr('Beállítások oldalai', 'Settings pages')}>
-    <h1>{tr('Beállítások', 'Settings')}</h1>
-    {#each PAGES as [k, label]}
-      <button class:active={page === k} onclick={() => onPage(k)}>{label}</button>
-    {/each}
-  </nav>
-  <div class="content">
-    {#if msg}<div class="msg" role="status">{msg}</div>{/if}
-    {#if error}<div class="error box" role="alert">{error}</div>{/if}
+<SettingsPage title={tr('Beállítások', 'Settings')} pages={PAGES.map(([id, text]) => ({ id, text }))} page={page as (typeof PAGES)[number][0]} onpage={onPage} compact={narrow}>
+  {#if msg}<div class="msg" role="status">{msg}</div>{/if}
+  {#if error}<div class="problem"><MessageBar kind="bad">{error}</MessageBar></div>{/if}
 
-    {#if s && page === 'general'}
-      <h2>{tr('Általános', 'General')}</h2>
-      <section>
-        <label class="line">{tr('Téma', 'Theme')}
-          <select bind:value={s.theme} onchange={commit}><option value="light">{tr('Világos', 'Light')}</option><option value="dark">{tr('Sötét', 'Dark')}</option><option value="system">{tr('A rendszer szerint', 'Same as system')}</option></select>
-        </label>
-        <label class="line">{tr('Nyelv (Language)', 'Language')}
-          <select bind:value={s.language} onchange={commit}><option value="system">{tr('A rendszer szerint', 'Same as system')}</option><option value="hu">Magyar</option><option value="en">English</option></select>
-        </label>
-        {#if !isMobile}<label class="check"><input type="checkbox" bind:checked={s.autostart} onchange={commit} />{tr('Indítás a rendszerrel (bejelentkezéskor)', 'Start with the system (when you sign in)')}</label>{/if}
-      </section>
-      {#if isMobile}
-        <section>
-          <h3>{tr('Lebegő lakat', 'Floating padlock')}</h3>
-          <label class="check"><input type="checkbox" checked={bubbleOn} onchange={(e) => toggleBubble((e.currentTarget as HTMLInputElement).checked)} />{tr('Lebegő lakat más alkalmazások fölött', 'Floating padlock over other apps')}</label>
+  {#if s && page === 'general'}
+    <SettingsCard>
+      <SettingsRow text={tr('Téma', 'Theme')}><select class="input" bind:value={s.theme} onchange={commit}><option value="light">{tr('Világos', 'Light')}</option><option value="dark">{tr('Sötét', 'Dark')}</option><option value="system">{tr('A rendszer szerint', 'Same as system')}</option></select></SettingsRow>
+      <SettingsRow text={tr('Nyelv (Language)', 'Language')}><select class="input" bind:value={s.language} onchange={commit}><option value="system">{tr('A rendszer szerint', 'Same as system')}</option><option value="hu">Magyar</option><option value="en">English</option></select></SettingsRow>
+      {#if !isMobile}<SettingsRow text={tr('Indítás a rendszerrel (bejelentkezéskor)', 'Start with the system (when you sign in)')}><input type="checkbox" bind:checked={s.autostart} onchange={commit} /></SettingsRow>{/if}
+    </SettingsCard>
+    {#if isMobile}
+      <SettingsCard title={tr('Lebegő lakat', 'Floating padlock')}>
+        <SettingsRow text={tr('Lebegő lakat más alkalmazások fölött', 'Floating padlock over other apps')}><input type="checkbox" checked={bubbleOn} onchange={(e) => toggleBubble((e.currentTarget as HTMLInputElement).checked)} /></SettingsRow>
+        <SettingsBlock>
           <p class="muted small">{tr('Koppintásra egy kis ablak nyílik az éppen használt alkalmazás fölött, csak a fülre tett bejegyzésekkel; egy koppintás másolja a jelszót, és az ablak bezárul. Húzással áthelyezheted; ha az alul megjelenő X-re húzod, a Perecix Safe következő megnyitásáig eltűnik; hosszan nyomva kikapcsol.', 'Tap it to open a small panel above the app you are using, with only the entries on the tab; one tap copies the password and closes the panel. Drag it to move it, or onto the X at the bottom to hide it until you next open Perecix Safe; press and hold to turn it off.')}</p>
           {#if bubbleNeedsPermission}
             <p class="warn">{tr('A telefon listájában válaszd a Perecix Safe-et, és engedélyezd a „Megjelenítés más alkalmazások fölött” lehetőséget, majd gyere vissza ide. Ha a telefon nem hagyja bekapcsolni: Beállítások › Alkalmazások › Perecix Safe › ⋮ › Korlátozott beállítások engedélyezése.', 'Choose Perecix Safe in the phone\'s list and allow it to “Display over other apps”, then come back here. If the phone does not let you turn it on: Settings › Apps › Perecix Safe › ⋮ › Allow restricted settings.')}</p>
-            <div class="btns"><button class="btn" onclick={() => bubble.permit()}>{tr('Engedély megadása', 'Give permission')}</button></div>
+            <button class="btn" onclick={() => bubble.permit()}>{tr('Engedély megadása', 'Give permission')}</button>
           {/if}
-        </section>
+        </SettingsBlock>
+      </SettingsCard>
+    {/if}
+  {:else if s && page === 'tab'}
+    <SettingsCard hint={tr('Ezek a beállítások csak erre a gépre vonatkoznak, kivéve a lista sorrendjét.', 'These settings apply to this computer only, except for the list order.')}>
+      <SettingsRow text={tr('Fül a képernyő szélén', 'Tab at the edge of the screen')} hint={tr('Ha ráviszed az egeret, megnyílik a jelszavaid listája. Bármelyik szélre húzhatod.', 'Move the pointer to it to open the list of your passwords. Drag it to any edge.')}><input type="checkbox" bind:checked={s.tab_visible} onchange={commit} /></SettingsRow>
+    </SettingsCard>
+    <SettingsCard title={tr('A lista sorai', 'List rows')}>
+      <SettingsRow text={tr('Felhasználónév a megnevezés alatt (kattintásra másolódik)', 'Username under the name (click to copy)')}><input type="checkbox" bind:checked={s.show_username} onchange={commit} /></SettingsRow>
+      <SettingsRow text={tr('Külön gomb a felhasználónév másolásához', 'Separate button for copying the username')}><input type="checkbox" bind:checked={s.user_copy_button} onchange={commit} /></SettingsRow>
+      <SettingsRow text={tr('2FA-kód gomb, ha van kód', '2FA code button if there is a code')}><input type="checkbox" bind:checked={s.totp_button} onchange={commit} /></SettingsRow>
+      <SettingsRow text={tr('Webcím megnyitása gomb', 'Open web address button')}><input type="checkbox" bind:checked={s.url_button} onchange={commit} /></SettingsRow>
+      {#if shared}
+        <SettingsRow text={tr('Sorrend', 'Order')}><select class="input" bind:value={shared.tab_sort} onchange={commitShared}><option value="manual">{tr('Kézi (húzással, A fülön nézetben)', 'Manual (by dragging, in the On the tab view)')}</option><option value="alpha">{tr('Betűrendben', 'Alphabetical')}</option><option value="recent">{tr('Legutóbb használt elöl', 'Most recently used first')}</option></select></SettingsRow>
       {/if}
-    {:else if s && page === 'tab'}
-      <h2>{tr('Fül és panel', 'Tab and panel')}</h2>
-      <p class="muted">{tr('Ezek a beállítások csak erre a gépre vonatkoznak, kivéve a lista sorrendjét.', 'These settings apply to this computer only, except for the list order.')}</p>
-      <section>
-        <label class="check"><input type="checkbox" bind:checked={s.tab_visible} onchange={commit} />{tr('Fül a képernyő szélén', 'Tab at the edge of the screen')}</label>
-        <p class="muted small">{tr('Ha ráviszed az egeret, megnyílik a jelszavaid listája. Bármelyik szélre húzhatod.', 'Move the pointer to it to open the list of your passwords. Drag it to any edge.')}</p>
-      </section>
-      <section>
-        <h3>{tr('A lista sorai', 'List rows')}</h3>
-        <label class="check"><input type="checkbox" bind:checked={s.show_username} onchange={commit} />{tr('Felhasználónév a megnevezés alatt (kattintásra másolódik)', 'Username under the name (click to copy)')}</label>
-        <label class="check"><input type="checkbox" bind:checked={s.user_copy_button} onchange={commit} />{tr('Külön gomb a felhasználónév másolásához', 'Separate button for copying the username')}</label>
-        <label class="check"><input type="checkbox" bind:checked={s.totp_button} onchange={commit} />{tr('2FA-kód gomb, ha van kód', '2FA code button if there is a code')}</label>
-        <label class="check"><input type="checkbox" bind:checked={s.url_button} onchange={commit} />{tr('Webcím megnyitása gomb', 'Open web address button')}</label>
-        {#if shared}
-          <label class="line">{tr('Sorrend', 'Order')}
-            <select bind:value={shared.tab_sort} onchange={commitShared}><option value="manual">{tr('Kézi (húzással, A fülön nézetben)', 'Manual (by dragging, in the On the tab view)')}</option><option value="alpha">{tr('Betűrendben', 'Alphabetical')}</option><option value="recent">{tr('Legutóbb használt elöl', 'Most recently used first')}</option></select>
-          </label>
-        {/if}
-      </section>
-    {:else if s && page === 'security'}
-      <h2>{tr('Biztonság', 'Security')}</h2>
-      <section>
-        <h3>{tr('Automatikus zárolás', 'Automatic lock')}</h3>
-        <label class="line">{tr('Zárolás tétlenség után', 'Lock after inactivity')}
-          <select bind:value={s.autolock_minutes} onchange={commit}>
-            {#each [1, 2, 5, 10, 15, 30, 60, 0] as m}<option value={m}>{m ? tr(`${m} perc`, `${m} min`) : tr('soha', 'never')}</option>{/each}
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" bind:checked={s.lock_on_screen_lock} onchange={commit} />{tr('Zárolás a képernyő zárolásakor (alvás után mindig zárol)', 'Lock when the screen locks (it always locks after sleep)')}</label>
-        <label class="line">{tr('Vágólap törlése másolás után', 'Clear clipboard after copying')}
-          <select bind:value={s.clipboard_seconds} onchange={commit}>
-            {#each [0, 10, 15, 30, 60, 120] as m}<option value={m}>{m ? tr(`${m} mp`, `${m} s`) : tr('soha', 'never')}</option>{/each}
-          </select>
-        </label>
-        {#if !isMobile}<label class="check"><input type="checkbox" bind:checked={s.hide_from_capture} onchange={commit} />{tr('Az ablakok rejtése képernyőmegosztáskor és képernyőképen', 'Hide the windows in screen sharing and screenshots')}</label>
-        <p class="muted small">{tr('Bekapcsolva a fül, a panel és a szerkesztő nem látszik képernyőmegosztáskor (Teams, Zoom), képernyőképen és távoli elérésnél (pl. TeamViewer) sem. Alapból ki van kapcsolva.', 'When on, the tab, the panel and the editor are not visible in screen sharing (Teams, Zoom), screenshots or remote access (e.g. TeamViewer). It is off by default.')}</p>{/if}
-        <p class="muted small">{tr('A másolt jelszó nem kerül a Windows vágólap-előzményeibe és a felhős vágólapra, macOS-en pedig a vágólapkezelők sem mentik. Megjegyzés: bizonyos eszközökön ez eltérhet – egyes vágólapkezelő programok a jelölést figyelmen kívül hagyják, és a törlés előtt elmenthetik a másolt jelszót.', 'Copied passwords are kept out of the Windows clipboard history and the cloud clipboard, and on macOS clipboard managers don\'t save them either. Note: this may differ on some devices. Some clipboard managers ignore the marking and may save a copied password before it is cleared.')}</p>
-      </section>
-      <section>
-        <h3>{tr('Mesterjelszó módosítása', 'Change master password')}</h3>
+    </SettingsCard>
+  {:else if s && page === 'security'}
+    <SettingsCard title={tr('Automatikus zárolás', 'Automatic lock')}>
+      <SettingsRow text={tr('Zárolás tétlenség után', 'Lock after inactivity')}><select class="input" bind:value={s.autolock_minutes} onchange={commit}>
+            {#each [1, 2, 5, 10, 15, 30, 60, 0] as m}<option value={m}>{m ? tr(`${m} perc`, `${m} min`) : tr('soha', 'never')}</option>{/each}</select></SettingsRow>
+      <SettingsRow text={tr('Zárolás a képernyő zárolásakor (alvás után mindig zárol)', 'Lock when the screen locks (it always locks after sleep)')}><input type="checkbox" bind:checked={s.lock_on_screen_lock} onchange={commit} /></SettingsRow>
+      <SettingsRow text={tr('Vágólap törlése másolás után', 'Clear clipboard after copying')}><select class="input" bind:value={s.clipboard_seconds} onchange={commit}>
+            {#each [0, 10, 15, 30, 60, 120] as m}<option value={m}>{m ? tr(`${m} mp`, `${m} s`) : tr('soha', 'never')}</option>{/each}</select></SettingsRow>
+      {#if !isMobile}<SettingsRow text={tr('Az ablakok rejtése képernyőmegosztáskor és képernyőképen', 'Hide the windows in screen sharing and screenshots')} hint={tr('Bekapcsolva a fül, a panel és a szerkesztő nem látszik képernyőmegosztáskor (Teams, Zoom), képernyőképen és távoli elérésnél (pl. TeamViewer) sem. Alapból ki van kapcsolva.', 'When on, the tab, the panel and the editor are not visible in screen sharing (Teams, Zoom), screenshots or remote access (e.g. TeamViewer). It is off by default.')}><input type="checkbox" bind:checked={s.hide_from_capture} onchange={commit} /></SettingsRow>{/if}
+      <SettingsBlock><p class="muted small">{tr('A másolt jelszó nem kerül a Windows vágólap-előzményeibe és a felhős vágólapra, macOS-en pedig a vágólapkezelők sem mentik. Megjegyzés: bizonyos eszközökön ez eltérhet – egyes vágólapkezelő programok a jelölést figyelmen kívül hagyják, és a törlés előtt elmenthetik a másolt jelszót.', 'Copied passwords are kept out of the Windows clipboard history and the cloud clipboard, and on macOS clipboard managers don\'t save them either. Note: this may differ on some devices. Some clipboard managers ignore the marking and may save a copied password before it is cleared.')}</p></SettingsBlock>
+    </SettingsCard>
+    <SettingsCard title={tr('Mesterjelszó módosítása', 'Change master password')}>
+      <SettingsBlock>
         <form class="pwform" onsubmit={changePw}>
-          <label class="field"><span>{tr('Jelenlegi', 'Current')}</span><input type="password" bind:value={oldPw} autocomplete="current-password" /></label>
-          <label class="field"><span>{tr('Új', 'New')}</span><input type="password" bind:value={newPw} autocomplete="new-password" /></label>
-          <Strength password={newPw} />
-          <label class="field"><span>{tr('Új még egyszer', 'New again')}</span><input type="password" bind:value={newPw2} autocomplete="new-password" /></label>
-          <div><button class="btn primary" type="submit" disabled={busy}>{busy ? tr('Módosítás…', 'Changing…') : tr('Módosítás', 'Change')}</button></div>
-        </form>
-      </section>
-      <section>
-        <h3>{tr('Helyreállító kulcs', 'Recovery key')}</h3>
+                  <label class="field"><span>{tr('Jelenlegi', 'Current')}</span><input type="password" bind:value={oldPw} autocomplete="current-password" /></label>
+                  <label class="field"><span>{tr('Új', 'New')}</span><input type="password" bind:value={newPw} autocomplete="new-password" /></label>
+                  <Strength password={newPw} />
+                  <label class="field"><span>{tr('Új még egyszer', 'New again')}</span><input type="password" bind:value={newPw2} autocomplete="new-password" /></label>
+                  <div><button class="btn primary" type="submit" disabled={busy}>{busy ? tr('Módosítás…', 'Changing…') : tr('Módosítás', 'Change')}</button></div></form>
+      </SettingsBlock>
+    </SettingsCard>
+    <SettingsCard title={tr('Helyreállító kulcs', 'Recovery key')}>
+      <SettingsBlock>
         <p class="muted">{tr('Ha elfelejted a mesterjelszót, ezzel a kulccsal még feloldhatod a széfet. Nyomtasd ki vagy írd fel, és tartsd biztonságos helyen.', 'If you forget the master password, you can still unlock the vault with this key. Print it or write it down, and keep it in a safe place.')}</p>
         {#if recoveryKey}
           <div class="rk mono">{recoveryKey}</div>
@@ -449,60 +429,57 @@
           <button class="btn primary" onclick={makeRecovery}>{hasRecovery ? tr('Új helyreállító kulcs', 'New recovery key') : tr('Helyreállító kulcs készítése', 'Create recovery key')}</button>
           {#if hasRecovery}<button class="btn danger" onclick={removeRecovery}>{tr('Kulcs érvénytelenítése', 'Revoke key')}</button>{/if}
         </div>
-      </section>
-      {#if shared}
-        <section>
-          <h3>{tr('Gyors feloldás', 'Quick unlock')}</h3>
-          {#if !quick}
-            <p class="muted">{tr('Ellenőrzés…', 'Checking…')}</p>
-          {:else if !quick.available}
-            <p class="muted">{quick.method ? tr(`Ezen a gépen nincs beállítva ${quick.method}.`, `${quick.method} is not set up on this device.`) : tr('Ezen a rendszeren nincs gyors feloldás.', 'Quick unlock is not available on this system.')}{quick.method === 'Windows Hello' ? tr(' A Gépház › Fiókok › Bejelentkezési lehetőségek alatt kapcsolható be (PIN, ujjlenyomat vagy arc).', ' You can turn it on under Settings › Accounts › Sign-in options (PIN, fingerprint or face).') : ''}</p>
-          {:else}
+      </SettingsBlock>
+    </SettingsCard>
+    {#if shared}
+      <SettingsCard title={tr('Gyors feloldás', 'Quick unlock')}>
+        {#if !quick}
+          <SettingsBlock><p class="muted">{tr('Ellenőrzés…', 'Checking…')}</p></SettingsBlock>
+        {:else if !quick.available}
+          <SettingsBlock><p class="muted">{quick.method ? tr(`Ezen a gépen nincs beállítva ${quick.method}.`, `${quick.method} is not set up on this device.`) : tr('Ezen a rendszeren nincs gyors feloldás.', 'Quick unlock is not available on this system.')}{quick.method === 'Windows Hello' ? tr(' A Gépház › Fiókok › Bejelentkezési lehetőségek alatt kapcsolható be (PIN, ujjlenyomat vagy arc).', ' You can turn it on under Settings › Accounts › Sign-in options (PIN, fingerprint or face).') : ''}</p></SettingsBlock>
+        {:else if quick.enabled}
+          <SettingsRow text={tr('Bekapcsolva', 'On') + (quick.blocked ? tr(` – most nem használható: ${quick.blocked}`, ` – not available now: ${quick.blocked}`) : '')} hint={quickHint} buttons><button class="btn" onclick={quickOff}>{tr('Kikapcsolás', 'Turn off')}</button></SettingsRow>
+        {:else}
+          <SettingsBlock>
             <p class="muted">{quickHint}</p>
             {#if quickReset}<p class="warn">{tr('A mesterjelszó megváltozott, ezért a gyors feloldás kikapcsolt. Kapcsold be újra.', 'The master password has changed, so quick unlock was turned off. Turn it on again.')}</p>{/if}
-            {#if quick.enabled}
-              <div class="line"><span>{tr('Bekapcsolva', 'On')}{quick.blocked ? tr(` – most nem használható: ${quick.blocked}`, ` – not available now: ${quick.blocked}`) : ''}</span><button class="btn" onclick={quickOff}>{tr('Kikapcsolás', 'Turn off')}</button></div>
-            {:else if quickAsk}
+            {#if quickAsk}
               <form class="pwform" onsubmit={quickOn}>
-                <label class="field"><span>{tr('Mesterjelszó (megerősítéshez)', 'Master password (to confirm)')}</span><input type="password" bind:value={quickPw} autocomplete="current-password" /></label>
-                <div class="btns">
-                  <button class="btn primary" type="submit" disabled={quickBusy || !quickPw}>{quickBusy ? tr(`Várakozás: ${quick.method}…`, `Waiting for ${quick.method}…`) : tr('Bekapcsolás', 'Turn on')}</button>
-                  <button class="btn" type="button" onclick={() => ((quickAsk = false), (quickPw = ''))}>{tr('Mégse', 'Cancel')}</button>
-                </div>
-              </form>
+                              <label class="field"><span>{tr('Mesterjelszó (megerősítéshez)', 'Master password (to confirm)')}</span><input type="password" bind:value={quickPw} autocomplete="current-password" /></label>
+                              <div class="btns">
+                                <button class="btn primary" type="submit" disabled={quickBusy || !quickPw}>{quickBusy ? tr(`Várakozás: ${quick.method}…`, `Waiting for ${quick.method}…`) : tr('Bekapcsolás', 'Turn on')}</button>
+                                <button class="btn" type="button" onclick={() => ((quickAsk = false), (quickPw = ''))}>{tr('Mégse', 'Cancel')}</button>
+                              </div></form>
             {:else}
-              <div><button class="btn primary" onclick={() => (quickAsk = true)}>{tr('Bekapcsolás', 'Turn on')}</button></div>
+              <button class="btn primary" onclick={() => (quickAsk = true)}>{tr('Bekapcsolás', 'Turn on')}</button>
             {/if}
-          {/if}
-          <label class="line">{tr('A mesterjelszót így is kéri', 'Still ask for the master password')}
-            <select bind:value={shared.quick_unlock_days} onchange={commitShared}>
-              {#each [1, 3, 7, 14, 30, 60, 90] as d}<option value={d}>{tr(`${d} naponta`, d === 1 ? 'every day' : `every ${d} days`)}</option>{/each}
-            </select>
-          </label>
-          <p class="muted small">{tr('Hogy el ne felejtsd, a megadott időnként a mesterjelszót is meg kell adni. Ez a beállítás minden gépeden ugyanaz.', 'So that you don\'t forget it, you also need to enter the master password this often. This setting is the same on all your devices.')}</p>
-        </section>
-      {/if}
-    {:else if page === 'generator'}
-      <h2>{tr('Generátor', 'Generator')}</h2>
-      <p class="muted">{tr('Az alapértelmezett beállítások minden gépeden ugyanezek.', 'The default settings are the same on all your devices.')}</p>
-      <section><Generator saveDefaults /></section>
-    {:else if page === 'sync'}
-      <h2>{tr('Szinkron', 'Sync')}</h2>
-      <section>
-        {#if !sync.client_configured}
+          </SettingsBlock>
+        {/if}
+        <SettingsRow text={tr('A mesterjelszót így is kéri', 'Still ask for the master password')} hint={tr('Hogy el ne felejtsd, a megadott időnként a mesterjelszót is meg kell adni. Ez a beállítás minden gépeden ugyanaz.', 'So that you don\'t forget it, you also need to enter the master password this often. This setting is the same on all your devices.')}><select class="input" bind:value={shared.quick_unlock_days} onchange={commitShared}>
+              {#each [1, 3, 7, 14, 30, 60, 90] as d}<option value={d}>{tr(`${d} naponta`, d === 1 ? 'every day' : `every ${d} days`)}</option>{/each}</select></SettingsRow>
+      </SettingsCard>
+    {/if}
+  {:else if page === 'generator'}
+    <SettingsCard hint={tr('Az alapértelmezett beállítások minden gépeden ugyanezek.', 'The default settings are the same on all your devices.')}><SettingsBlock><Generator saveDefaults /></SettingsBlock></SettingsCard>
+  {:else if page === 'sync'}
+    <SettingsCard>
+      {#if !sync.client_configured}
+        <SettingsBlock>
           <p>{tr('A Google-bejelentkezéshez kell egy OAuth-kliensfájl (google_client.json). A telepítőbe épített kliens hiányzik, ezért töltsd be kézzel.', 'Signing in with Google needs an OAuth client file (google_client.json). The one built into the installer is missing, so load it by hand.')}</p>
-          <div><button class="btn" onclick={loadClient}>{tr('google_client.json betöltése…', 'Load google_client.json…')}</button></div>
-        {:else if !sync.signed_in}
+          <button class="btn" onclick={loadClient}>{tr('google_client.json betöltése…', 'Load google_client.json…')}</button>
+        </SettingsBlock>
+      {:else if !sync.signed_in}
+        <SettingsBlock>
           <p>{tr('A széf titkosítva a Google Drive-od rejtett alkalmazásmappájába kerül. A Google csak titkosított adatot lát, a program pedig semmi mást nem lát a Drive-odból.', 'The vault is stored encrypted in a hidden app folder on your Google Drive. Google sees only encrypted data, and the app sees nothing else on your Drive.')}</p>
-          <div><button class="btn primary" onclick={login} disabled={busy}>{busy ? tr('Várakozás a bejelentkezésre…', 'Waiting for sign-in…') : tr('Bejelentkezés Google-lel', 'Sign in with Google')}</button></div>
-        {:else}
-          <div class="line"><span>{tr('Bejelentkezve', 'Signed in')}: <strong>{sync.email || tr('Google-fiók', 'Google account')}</strong></span><button class="btn" onclick={() => api.syncLogout()}>{tr('Kijelentkezés', 'Sign out')}</button></div>
-          <div class="line">
-            <span>
-              {#if sync.state === 'syncing'}{tr('Szinkronizálás…', 'Syncing…')}{:else if sync.state === 'error'}<span class="error">{tr('Hiba', 'Error')}: {sync.error}</span>{:else if sync.state === 'conflict'}<span class="error">{sync.error}</span>{:else}{tr('Utolsó szinkron', 'Last synced')}: {fmtAgo(sync.last_sync)}{/if}
-            </span>
-            <button class="btn" onclick={() => api.syncNow()}>{tr('Szinkron most', 'Sync now')}</button>
-          </div>
+          <button class="btn primary" onclick={login} disabled={busy}>{busy ? tr('Várakozás a bejelentkezésre…', 'Waiting for sign-in…') : tr('Bejelentkezés Google-lel', 'Sign in with Google')}</button>
+        </SettingsBlock>
+      {:else}
+        <SettingsRow text={tr('Bejelentkezve', 'Signed in')} hint={sync.email || tr('Google-fiók', 'Google account')} buttons><button class="btn" onclick={() => api.syncLogout()}>{tr('Kijelentkezés', 'Sign out')}</button></SettingsRow>
+        <SettingsRow
+          text={sync.state === 'syncing' ? tr('Szinkronizálás…', 'Syncing…') : `${tr('Utolsó szinkron', 'Last synced')}: ${fmtAgo(sync.last_sync)}`}
+          error={sync.state === 'error' ? `${tr('Hiba', 'Error')}: ${sync.error}` : sync.state === 'conflict' ? sync.error : ''} buttons
+        ><button class="btn" onclick={() => api.syncNow()}>{tr('Szinkron most', 'Sync now')}</button></SettingsRow>
+        <SettingsBlock>
           {#if sync.state === 'conflict'}
             <div class="btns">
               <button class="btn" onclick={() => resolve('remote')}>{tr('A Google-fiókban lévőt tartom meg', 'Keep the one in the Google account')}</button>
@@ -510,64 +487,59 @@
             </div>
           {/if}
           <p class="muted small">{tr('Helyi módosítás után kb. 1 másodpercen belül feltölt, és 10 másodpercenként megnézi a Drive-ot. Ha ugyanazt a bejegyzést két gépen is módosítod, a később módosított marad meg, a másik jelszava a jelszóelőzményekbe kerül. A fül helye és a gépenkénti beállítások nem szinkronizálódnak.', 'Local changes are uploaded within about 1 second, and Drive is checked every 10 seconds. If you change the same entry on two devices, the later change is kept and the other password goes into the password history. The tab position and the settings of each device are not synced.')}</p>
-        {/if}
-      </section>
-    {:else if s && page === 'browser'}
-      <h2>{tr('Böngésző', 'Browser')}</h2>
-      <p class="muted">{tr('A Perecix Safe Chrome-bővítménye a megadott oldalakon kitölti a belépőmezőket, kérésre be is lép, és felajánlja az új jelszavak mentését. Saját adatot nem tárol: mindent ettől az apptól kér, ezért ennek futnia kell.', 'The Perecix Safe extension for Chrome fills in the sign-in fields on the sites you set, signs in if you want it to, and offers to save new passwords. It stores no data of its own: it asks this app for everything, so the app must be running.')}</p>
-      <section>
-        <label class="check"><input type="checkbox" bind:checked={s.browser_enabled} onchange={() => { commit(); setTimeout(loadBrowser, 600); }} />{tr('Chrome-bővítmény engedélyezése ezen a gépen', 'Allow the Chrome extension on this computer')}</label>
-        {#if s.browser_enabled}
-          <label class="check"><input type="checkbox" bind:checked={s.browser_inline_popup} onchange={commit} />{tr('Felugró ablak a fókuszba kerülő belépőmezőknél', 'Pop-up next to the sign-in field in focus')}</label>
-          <label class="check"><input type="checkbox" bind:checked={s.browser_launch_auto} onchange={commit} />{tr('Ha az app nem fut, automatikus kitöltésre beállított oldalon kérdés nélkül induljon el', 'If the app is not running, start it without asking on sites set to fill in automatically')}</label>
-        {/if}
-      </section>
+        </SettingsBlock>
+      {/if}
+    </SettingsCard>
+  {:else if s && page === 'browser'}
+    <SettingsCard hint={tr('A Perecix Safe Chrome-bővítménye a megadott oldalakon kitölti a belépőmezőket, kérésre be is lép, és felajánlja az új jelszavak mentését. Saját adatot nem tárol: mindent ettől az apptól kér, ezért ennek futnia kell.', 'The Perecix Safe extension for Chrome fills in the sign-in fields on the sites you set, signs in if you want it to, and offers to save new passwords. It stores no data of its own: it asks this app for everything, so the app must be running.')}>
+      <SettingsRow text={tr('Chrome-bővítmény engedélyezése ezen a gépen', 'Allow the Chrome extension on this computer')}><input type="checkbox" bind:checked={s.browser_enabled} onchange={() => { commit(); setTimeout(loadBrowser, 600); }} /></SettingsRow>
       {#if s.browser_enabled}
-        <section>
-          <h3>{tr('A bővítmény telepítése', 'Install the extension')}</h3>
+        <SettingsRow text={tr('Felugró ablak a fókuszba kerülő belépőmezőknél', 'Pop-up next to the sign-in field in focus')}><input type="checkbox" bind:checked={s.browser_inline_popup} onchange={commit} /></SettingsRow>
+        <SettingsRow text={tr('Ha az app nem fut, automatikus kitöltésre beállított oldalon kérdés nélkül induljon el', 'If the app is not running, start it without asking on sites set to fill in automatically')}><input type="checkbox" bind:checked={s.browser_launch_auto} onchange={commit} /></SettingsRow>
+      {/if}
+    </SettingsCard>
+    {#if s.browser_enabled}
+      <SettingsCard title={tr('A bővítmény telepítése', 'Install the extension')}>
+        <SettingsBlock>
           <ol class="steps">
             <li>{tr('Nyisd meg a Chrome-ban a', 'In Chrome, open the')} <span class="mono selectable" title={tr('Kattints rá a kijelöléshez, majd Ctrl+C vagy jobb klikk › Másolás', 'Click to select, then Ctrl+C or right-click › Copy')}>chrome://extensions</span> {tr('oldalt, és kapcsold be jobb felül a', 'page and turn on')} <strong>{tr('Fejlesztői módot', 'Developer mode')}</strong>{tr('.', ' in the top right corner.')}</li>
             <li>{tr('Kattints a', 'Click')} <strong>{tr('Kicsomagolt bővítmény betöltése', 'Load unpacked')}</strong> {tr('gombra, és válaszd ki ezt a mappát (másold ki, és illeszd be a megnyíló ablak címsorába):', 'and select this folder (copy it and paste it into the address bar of the window that opens):')}<br /><span class="mono small selectable" title={tr('Kattints rá a kijelöléshez, majd Ctrl+C vagy jobb klikk › Másolás', 'Click to select, then Ctrl+C or right-click › Copy')}>{browser?.extension_dir ?? ''}</span></li>
             <li>{tr('Kattints a bővítmény ikonjára a Chrome-ban, és engedélyezd a párosítást az appban megjelenő ablakban.', 'Click the extension\'s icon in Chrome, and allow the pairing in the window that appears in the app.')}</li>
           </ol>
           <p class="muted small">{tr('A fejlesztői módnak bekapcsolva kell maradnia. Az app frissítésekor a bővítmény is frissül, és magától újratölti magát.', 'Developer mode has to stay on. When the app updates, the extension updates too and reloads itself.')}</p>
-        </section>
-        <section>
-          <h3>{tr('Párosított böngészők', 'Paired browsers')}</h3>
-          {#if browser?.pairings.length}
-            {#each browser.pairings as p}
-              <div class="line"><span>{p.name} · {tr('párosítva', 'paired')} {new Date(p.created).toLocaleDateString(locale)}{p.last_seen ? tr(`, utoljára ${fmtAgo(p.last_seen)}`, `, last seen ${fmtAgo(p.last_seen)}`) : ''}</span><button class="btn" onclick={() => unpair(p.key_hash)}>{tr('Visszavonás', 'Revoke')}</button></div>
-            {/each}
-          {:else}
-            <p class="muted">{tr('Még nincs párosított böngésző.', 'No browsers are paired yet.')}</p>
-          {/if}
-        </section>
-        {#if shared}
-          <section>
-            <h3>{tr('Kizárt oldalak', 'Excluded sites')}</h3>
-            <p class="muted small">{tr('Ezeken az oldalakon (aldomainekkel együtt) a bővítmény semmit nem csinál. Minden gépeden érvényes.', 'The extension does nothing on these sites (including subdomains). Applies on all your devices.')}</p>
-            {#each shared.autofill_exclusions as r, i}
-              <div class="line"><span class="mono">{r.url}</span><button class="btn" onclick={() => removeRule('autofill_exclusions', i)}>{tr('Törlés', 'Delete')}</button></div>
-            {/each}
-            <form class="line" onsubmit={(e) => { e.preventDefault(); addRule('autofill_exclusions', newExcl); newExcl = ''; }}>
-              <input bind:value={newExcl} placeholder={tr('pelda.hu', 'example.com')} spellcheck="false" aria-label={tr('Kizárandó domain', 'Domain to exclude')} />
+        </SettingsBlock>
+      </SettingsCard>
+      <SettingsCard title={tr('Párosított böngészők', 'Paired browsers')}>
+        {#each browser?.pairings ?? [] as p}
+          <SettingsRow text={p.name} hint={`${tr('párosítva', 'paired')} ${new Date(p.created).toLocaleDateString(locale)}${p.last_seen ? tr(`, utoljára ${fmtAgo(p.last_seen)}`, `, last seen ${fmtAgo(p.last_seen)}`) : ''}`} buttons><button class="btn" onclick={() => unpair(p.key_hash)}>{tr('Visszavonás', 'Revoke')}</button></SettingsRow>
+        {:else}
+          <SettingsBlock><p class="muted">{tr('Még nincs párosított böngésző.', 'No browsers are paired yet.')}</p></SettingsBlock>
+        {/each}
+      </SettingsCard>
+      {#if shared}
+        <SettingsCard title={tr('Kizárt oldalak', 'Excluded sites')} hint={tr('Ezeken az oldalakon (aldomainekkel együtt) a bővítmény semmit nem csinál. Minden gépeden érvényes.', 'The extension does nothing on these sites (including subdomains). Applies on all your devices.')}>
+          {#each shared.autofill_exclusions as r, i}
+            <SettingsRow text={r.url} buttons><button class="btn" onclick={() => removeRule('autofill_exclusions', i)}>{tr('Törlés', 'Delete')}</button></SettingsRow>
+          {/each}
+          <SettingsBlock>
+            <form class="add" onsubmit={(e) => { e.preventDefault(); addRule('autofill_exclusions', newExcl); newExcl = ''; }}>
+              <input class="input" bind:value={newExcl} placeholder={tr('pelda.hu', 'example.com')} spellcheck="false" aria-label={tr('Kizárandó domain', 'Domain to exclude')} />
               <button class="btn" disabled={!newExcl.trim()}>{tr('Hozzáadás', 'Add')}</button>
             </form>
-          </section>
-          {#if shared.never_save.length}
-            <section>
-              <h3>{tr('Mentés nélküli oldalak', 'Sites without saving')}</h3>
-              <p class="muted small">{tr('Ezeken az oldalakon a bővítmény nem ajánlja fel a jelszó mentését.', 'On these sites the extension does not offer to save the password.')}</p>
-              {#each shared.never_save as r, i}
-                <div class="line"><span class="mono">{r.url}</span><button class="btn" onclick={() => removeRule('never_save', i)}>{tr('Törlés', 'Delete')}</button></div>
-              {/each}
-            </section>
-          {/if}
+          </SettingsBlock>
+        </SettingsCard>
+        {#if shared.never_save.length}
+          <SettingsCard title={tr('Mentés nélküli oldalak', 'Sites without saving')} hint={tr('Ezeken az oldalakon a bővítmény nem ajánlja fel a jelszó mentését.', 'On these sites the extension does not offer to save the password.')}>
+            {#each shared.never_save as r, i}
+              <SettingsRow text={r.url} buttons><button class="btn" onclick={() => removeRule('never_save', i)}>{tr('Törlés', 'Delete')}</button></SettingsRow>
+            {/each}
+          </SettingsCard>
         {/if}
       {/if}
-    {:else if page === 'import'}
-      <h2>Import</h2>
-      <section>
+    {/if}
+  {:else if page === 'import'}
+    <SettingsCard>
+      <SettingsBlock>
         <p class="muted">{tr('Bejegyzések áthozása más jelszókezelőből vagy böngészőből. Előbb mentsd ki onnan az adatokat egy fájlba:', 'Bring over entries from another password manager or browser. First export the data from there to a file:')}</p>
         <ul class="muted small formats">
           <li><strong>KeePass, KeePassXC:</strong> {tr('az adatbázisfájl (.kdbx) közvetlenül, a jelszavával; vagy CSV-export', 'the database file (.kdbx) directly, with its password; or a CSV export')}</li>
@@ -610,31 +582,25 @@
             <div class="btns"><button class="btn" onclick={() => impReset()}>{tr('Másik fájl', 'Another file')}</button></div>
           {/if}
         {/if}
-      </section>
-    {:else if page === 'export'}
-      <h2>{tr('Export és mentés', 'Export and backup')}</h2>
-      <section>
-        <h3>{tr('Titkosított mentés', 'Encrypted backup')}</h3>
-        <p class="muted">{tr('A széf egy másolata, ugyanazzal a mesterjelszóval. Biztonságosan eltehető pendrive-ra vagy felhőbe.', 'A copy of the vault with the same master password. It is safe to keep on a USB stick or in the cloud.')}</p>
-        <div><button class="btn primary" onclick={() => doExport('backup')}>{tr('Mentés fájlba…', 'Save to file…')}</button></div>
-      </section>
-      <section>
-        <h3>{tr('CSV-export', 'CSV export')}</h3>
-        <p class="muted">{tr('Más jelszókezelőbe költözéshez. A jelszavak titkosítatlanul kerülnek a fájlba.', 'For moving to another password manager. The passwords are written to the file unencrypted.')}</p>
-        <div><button class="btn danger" onclick={() => doExport('csv')}>{tr('Export CSV-be…', 'Export to CSV…')}</button></div>
-      </section>
-    {:else if page === 'about'}
-      <h2>{tr('Névjegy', 'About')}</h2>
-      <section>
-        <p><strong>Perecix Safe</strong> {status.version}</p>
-        <p class="muted">{tr('Titkosítás: Argon2id kulcsszármaztatás (64 MiB, 3 kör) és XChaCha20-Poly1305. A mesterjelszó és a nyers adatok soha nem hagyják el a gépet.', 'Encryption: Argon2id key derivation (64 MiB, 3 passes) and XChaCha20-Poly1305. The master password and the unencrypted data never leave this device.')}</p>
-        <p class="muted">{tr('Licenc: MIT', 'License: MIT')}</p>
-        <div class="line"><span>{updMsg || tr('A program indításkor és 6 óránként magától keres frissítést.', 'The app checks for updates by itself at startup and every 6 hours.')}</span><button class="btn" onclick={checkUpdate} disabled={updBusy}>{updBusy ? tr(tr('Keresés…', 'Checking…'), 'Search…') : tr('Frissítések keresése', 'Check for updates')}</button></div>
-        <div><button class="btn" onclick={() => api.quit()}>{tr('Kilépés a programból', 'Quit the app')}</button></div>
-      </section>
-    {/if}
-  </div>
-</div>
+      </SettingsBlock>
+    </SettingsCard>
+  {:else if page === 'export'}
+    <SettingsCard>
+      <SettingsRow text={tr('Titkosított mentés', 'Encrypted backup')} hint={tr('A széf egy másolata, ugyanazzal a mesterjelszóval. Biztonságosan eltehető pendrive-ra vagy felhőbe.', 'A copy of the vault with the same master password. It is safe to keep on a USB stick or in the cloud.')} buttons><button class="btn primary" onclick={() => doExport('backup')}>{tr('Mentés fájlba…', 'Save to file…')}</button></SettingsRow>
+      <SettingsRow text={tr('CSV-export', 'CSV export')} hint={tr('Más jelszókezelőbe költözéshez. A jelszavak titkosítatlanul kerülnek a fájlba.', 'For moving to another password manager. The passwords are written to the file unencrypted.')} buttons><button class="btn danger" onclick={() => doExport('csv')}>{tr('Export CSV-be…', 'Export to CSV…')}</button></SettingsRow>
+    </SettingsCard>
+  {:else if page === 'about'}
+    <AboutCard
+      app="Perecix Safe" version="{tr('verzió', 'version')} {status.version}" license={tr('Licenc: MIT', 'License: MIT')} result={updMsg}
+      checkLabel={updBusy ? tr('Keresés…', 'Checking…') : tr('Frissítések keresése', 'Check for updates')} busy={updBusy} quitLabel={tr('Kilépés a programból', 'Quit the app')} oncheck={checkUpdate} onquit={() => api.quit()}
+    >
+      <SettingsBlock>
+        <p class="muted small">{tr('A program indításkor és 6 óránként magától keres frissítést.', 'The app checks for updates by itself at startup and every 6 hours.')}</p>
+        <p class="muted small">{tr('Titkosítás: Argon2id kulcsszármaztatás (64 MiB, 3 kör) és XChaCha20-Poly1305. A mesterjelszó és a nyers adatok soha nem hagyják el a gépet.', 'Encryption: Argon2id key derivation (64 MiB, 3 passes) and XChaCha20-Poly1305. The master password and the unencrypted data never leave this device.')}</p>
+      </SettingsBlock>
+    </AboutCard>
+  {/if}
+</SettingsPage>
 
 <style>
   .btns {
@@ -647,92 +613,8 @@
     padding-left: 18px;
     line-height: 1.6;
   }
-  .wrap {
-    display: flex;
-    min-height: 100%;
-  }
-
-  nav {
-    width: 220px;
-    flex: none;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-    padding: 24px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  nav h1 {
-    font-size: 18px;
-    margin: 0 10px 12px;
-  }
-  nav button {
-    border: 0;
-    background: none;
-    text-align: left;
-    padding: 9px 10px;
-    border-radius: 8px;
-    color: var(--muted);
-  }
-  nav button:hover {
-    background: var(--surface-2);
-  }
-  nav button.active {
-    background: var(--accent-soft);
-    color: var(--accent-ink);
-    font-weight: 600;
-  }
-  .content {
-    flex: 1;
-    padding: 32px 40px;
-    max-width: 820px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  h2 {
-    margin: 0;
-    font-size: 24px;
-  }
-  h3 {
-    margin: 0;
-    font-size: 16px;
-  }
-  p {
-    margin: 0;
-    line-height: 1.5;
-  }
   .small {
     font-size: 12.5px;
-  }
-  section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .line select,
-  .line input {
-    height: 36px;
-    padding: 0 10px;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    background: var(--surface);
-  }
-  .check {
-    display: flex;
-    gap: 10px;
-    align-items: center;
   }
   .pwform {
     display: flex;
@@ -756,10 +638,32 @@
     border-radius: 9px;
     font-size: 13px;
   }
-  .btns {
+  .steps {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    line-height: 1.5;
+  }
+  .steps .mono {
+    font-family: ui-monospace, Consolas, monospace;
+    word-break: break-all;
+  }
+  .selectable {
+    user-select: all;
+    -webkit-user-select: all;
+    cursor: text;
+  }
+  .problem {
+    margin-bottom: 16px;
+  }
+  .add {
     display: flex;
     gap: 8px;
-    flex-wrap: wrap;
+  }
+  .add .input {
+    flex: 0 1 280px;
   }
   /* Floating feedback: it does not push the content down when saving. */
   .msg {
@@ -775,51 +679,5 @@
     font-size: 13px;
     box-shadow: var(--shadow);
     pointer-events: none;
-  }
-  .box {
-    padding: 10px 14px;
-    background: var(--danger-bg);
-    border-radius: 9px;
-  }
-  .steps {
-    margin: 0;
-    padding-left: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    line-height: 1.5;
-  }
-  .steps .mono {
-    font-family: ui-monospace, Consolas, monospace;
-    word-break: break-all;
-  }
-  @media (max-width: 760px) {
-    .wrap {
-      flex-direction: column;
-    }
-    nav {
-      width: auto;
-      flex-direction: row;
-      overflow-x: auto;
-      padding: 8px;
-      border-right: 0;
-      border-bottom: 1px solid var(--border);
-      gap: 4px;
-    }
-    nav h1 {
-      display: none;
-    }
-    nav button {
-      white-space: nowrap;
-      flex: none;
-    }
-    .content {
-      padding: 18px 16px 32px;
-    }
-  }
-  .selectable {
-    user-select: all;
-    -webkit-user-select: all;
-    cursor: text;
   }
 </style>

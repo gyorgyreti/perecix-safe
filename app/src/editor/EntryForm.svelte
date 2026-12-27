@@ -247,7 +247,7 @@
     {#each e.urls as _, i}
       <div class="pwrow">
         <input bind:value={e.urls[i]} placeholder="https://" spellcheck="false" aria-label={tr(`Webcím ${i + 1}`, `Web address ${i + 1}`)} />
-        <select class="mode" bind:value={e.url_modes[i]} aria-label={tr(`Egyezési mód ${i + 1}`, `Match mode ${i + 1}`)} title={MODES.find((m) => m.v === (e.url_modes[i] ?? 'domain'))?.hint}>
+        <select class="input mode" bind:value={e.url_modes[i]} aria-label={tr(`Egyezési mód ${i + 1}`, `Match mode ${i + 1}`)} title={MODES.find((m) => m.v === (e.url_modes[i] ?? 'domain'))?.hint}>
           {#each MODES as m}<option value={m.v}>{m.label}</option>{/each}
         </select>
         {#if e.urls.length > 1}<button type="button" class="icon-btn" aria-label={tr('Webcím törlése', 'Delete web address')} onclick={() => removeUrl(i)}><Icon name="x" /></button>{/if}
@@ -360,7 +360,6 @@
     opacity: 0.55;
   }
   .form {
-    padding: 28px 36px;
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -453,15 +452,12 @@
     justify-content: flex-end;
     gap: 8px;
     position: sticky;
-    bottom: 0;
-    background: var(--surface);
+    bottom: calc(-1 * var(--main-bottom));
+    background: var(--bg);
     padding: 12px 0;
     border-top: 1px solid var(--border);
   }
   @media (max-width: 760px) {
-    .form {
-      padding: 18px 16px 32px;
-    }
     .mode {
       width: 110px;
     }

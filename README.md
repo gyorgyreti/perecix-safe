@@ -14,7 +14,7 @@ name*).
 - `app/src-tauri`: the desktop app (Tauri 2): tab, panel, editor window, tray icon, sync
 - `app/src`: the interface (Svelte + TypeScript), the same one runs in the Android app
 - [perecix-common](https://github.com/gyorgyreti/perecix-common): what the Perecix apps have in common (the tab at the edge
-  of the screen with its panel, the logo, the colours) is in a repository of its own
+  of the screen with its panel, the parts of the main window and the settings, the logo, the colours) is in a repository of its own
 - `.github/workflows`: GitHub builds the installers with these
 
 ## Installing
