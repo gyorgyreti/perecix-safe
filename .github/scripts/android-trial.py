@@ -472,6 +472,13 @@ def with_password(instead_of_finger=False):
 def allow_padlock():
     """It is offered by itself, then there is an entry on the tab (a new password is there by default), and a key,
     which never is."""
+    # After setup the WebView can expose the old list to UiAutomator while the
+    # offer is already painted. A menu round trip refreshes the accessible tree.
+    settle()
+    if not visible("^The floating padlock brings up"):
+        tap("^Menu$")
+        find("^Close menu$")
+        press_back("return to the unchanged list", "^Menu$", "^Close menu$")
     find("^The floating padlock brings up")
     shot("padlock-offer")
     tap("^Allow$")
