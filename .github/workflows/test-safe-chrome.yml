@@ -1,0 +1,17 @@
+name: Safe Chrome integration test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test bundled extension in a disposable Chrome profile
+        run: bash app/test/chrome.sh
