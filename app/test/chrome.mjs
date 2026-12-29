@@ -65,7 +65,9 @@ try {
   assert.equal(await bg('hello().then(() => state)'), 'not_paired');
   console.log('Native bridge connected, awaiting consent');
   console.log('pair');
-  assert.equal(await bg('pair().then(r => r.paired && state)'), 'unlocked');
+  assert.equal(await bg('pair().then(r => r.paired && state)'), 'locked');
+  console.log('unlock');
+  await until('unlocked notification', () => bg("state === 'unlocked'"));
   console.log('Pairing approved');
   const page = await attach((await send('Target.createTarget', { url: 'about:blank' })).targetId);
   await send('Page.navigate', { url }, page);

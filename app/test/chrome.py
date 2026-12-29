@@ -32,7 +32,18 @@ def check(home, server):
     data = support / "George Safe"
     profile = support / "Google/Chrome"
     data.mkdir(parents=True)
-    (data / "settings.json").write_text('{"browser_enabled":true,"language":"en"}')
+    # The worker may have no physical input for hours. Drive the synthetic vault's
+    # lock explicitly instead of inheriting the workstation's idle timer.
+    (data / "settings.json").write_text(
+        json.dumps(
+            {
+                "browser_enabled": True,
+                "language": "en",
+                "autolock_minutes": 0,
+                "lock_on_screen_lock": False,
+            }
+        )
+    )
     url = f"http://127.0.0.1:{server.server_port}/"
     root = Path(__file__).resolve().parents[2]
     version = json.loads((root / "app/package.json").read_bytes())["version"]
@@ -66,6 +77,7 @@ def check(home, server):
         app.call("create_vault", password=drive.PASSWORD)
         entry = dict(drive.ENTRY, urls=[url], url_modes=["exact"], autofill=True)
         app.call("save_entry", input={"entry": entry})
+        app.call("lock")
         with subprocess.Popen(
             [
                 "node",
@@ -84,6 +96,8 @@ def check(home, server):
                     print(line.strip(), flush=True)
                     if line.strip() == "pair":
                         app.until("pairing sheet", lambda: app.ask(pair_sheet=True))
+                    elif line.strip() == "unlock":
+                        app.call("unlock", password=drive.PASSWORD)
                     elif line.strip() == "lock":
                         assert len(app.call("browser_info")["pairings"]) == 1
                         app.call("lock")
