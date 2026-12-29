@@ -469,6 +469,16 @@ def with_password(instead_of_finger=False):
     find("^Copy password: Bank$", 60)
 
 
+def enter_title(title):
+    # A tap during the transition back to the list may not reach the editor.
+    tap_first("^New entry$", "^Username$", later=0.5)
+    find("^Username$")
+    wait("entry editor has focus", lambda: any(
+        n.get("class") == "android.widget.EditText" and n.get("focused") == "true" for n in nodes()
+    ))
+    sh(f"input text '{title}'")
+
+
 def allow_padlock():
     """It is offered by itself, then there is an entry on the tab (a new password is there by default), and a key,
     which never is."""
@@ -491,8 +501,7 @@ def allow_padlock():
     wait("the padlock is allowed, the question is gone", lambda: in_front() and visible("^Menu$") and not visible("^The floating padlock brings up"))
     assert not padlock(), "the padlock is above Safe itself"
 
-    tap("^New entry$")
-    sh("input text 'Bank'")
+    enter_title("Bank")
     for field, text in (("^Username$", "trial-user"), ("^Password$", "bank-password")):
         # The label comes first, then the field itself.
         fields = [n for n in nodes() if n.get("class") == "android.widget.EditText"]
@@ -506,8 +515,7 @@ def allow_padlock():
     tap("^Save$")
     find("^Edit$")
     tap_first("^Back$", "^New entry$")
-    tap("^New entry$")
-    sh("input text 'Private'")
+    enter_title("Private")
     tap("^Keys$")
     tap("^Save$")
     find("^Edit$")
