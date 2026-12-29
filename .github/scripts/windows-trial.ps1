@@ -1,9 +1,9 @@
 # Installs, starts, updates and uninstalls Perecix Safe on a clean Windows: windows-trial.ps1 <the installer> <depth of the
 # trials, see scope.py>
-# Only for GitHub's machines: it stops the installed app, and writes into the folder where the vault is.
+# Only for disposable machines: it stops the installed app, and writes into the folder where the vault is.
 param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Depth)
 $ErrorActionPreference = "Stop"
-if ($env:GITHUB_ACTIONS -ne "true") { echo "only on GitHub's machines: it would overwrite the vault"; exit 1 }
+if ($env:GITHUB_ACTIONS -ne "true" -and -not ($env:PERECIX_GUEST -eq "1" -and (Test-Path -LiteralPath 'C:\ProgramData\perecix-disposable' -PathType Leaf))) { throw "Requires a disposable desktop" }
 
 $setup = Get-Item $Installer
 echo "Installer: $($setup.Name) ($([math]::Round($setup.Length/1MB,1)) MB)"

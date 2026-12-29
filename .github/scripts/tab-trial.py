@@ -1,5 +1,5 @@
 """Drags the tab of the running app with the machine's own mouse, over the tab of another Perecix app. If it has only pushed that
-aside, that has to be told to spring back; if it has passed it, it has to land where it is seen. Only for GitHub's machines: it moves the mouse, and pretends to be Notes.
+aside, that has to be told to spring back; if it has passed it, it has to land where it is seen. Only for disposable machines: it moves the mouse, and pretends to be Notes.
 
 tab-trial.py [folder for pictures of the screen]"""
 
@@ -11,8 +11,8 @@ import subprocess
 import sys
 import time
 
-if os.environ.get("GITHUB_ACTIONS") != "true":
-    sys.exit("only on GitHub's machines: it takes the mouse")
+if os.environ.get("GITHUB_ACTIONS") != "true" and not (os.environ.get("PERECIX_GUEST") == "1" and pathlib.Path("/etc/perecix-disposable").is_file()):
+    sys.exit("requires a disposable desktop")
 MAC = sys.platform == "darwin"
 TABS = (pathlib.Path.home() / "Library/Application Support" if MAC else pathlib.Path(os.environ["LOCALAPPDATA"])) / "Perecix" / "tabs"
 
@@ -88,8 +88,7 @@ at = lambda ratio: round(room * ratio)
 mouse(left + wide / 2, top + tall / 2)
 time.sleep(0.3)
 if abs(where()[0] - left - wide / 2) > 2:
-    print("::notice title=Tab::this machine does not let the mouse be moved, dragging was not tried")
-    sys.exit()
+    check(False, "the mouse cannot be moved on this desktop")
 
 lock = held(TABS / "notes.lock")
 other = {**me, "app": "notes", "rank": 1, "moved": 5, "ratio": 0.6}
@@ -103,8 +102,17 @@ def drag(start, to):
     """Takes hold of it under its middle where it begins at `start`, and drags it to `to`; returns where the mouse is."""
     y = top + start + long * 0.7
     mouse(x, y), time.sleep(0.05), mouse(x, y, "down"), time.sleep(0.1)
+    # EdgeTab starts a drag after more than four CSS pixels. The native
+    # grab samples the cursor asynchronously. Hold it still until Safe
+    # acknowledges this press, so a busy event loop cannot change the grip.
+    check(not (TABS / "now.moving").exists(), "stale drag before first movement")
+    lead = round(6 * short / 18)
+    mouse(x, y + lead, "drag")
+    grabbed = read("now.moving")
+    check(grabbed["wish"]["app"] == "safe" and abs(at(grabbed["wish"]["ratio"]) - start) <= 1,
+          f"unexpected grab: {grabbed}")
     for i in range(1, 41):
-        mouse(x, y + (to - start) * i / 40, "drag")
+        mouse(x, y + lead + (to - start - lead) * i / 40, "drag")
         time.sleep(0.016)
     time.sleep(0.5)
     return y + to - start

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Starts the Mac's app on a clean machine: mac-trial.sh <the .app.tar.gz> <depth of the trials, see scope.py>
-# Only for GitHub's machines: it writes into the folder where the vault is.
+# Only for disposable machines: it writes into the folder where the vault is.
 set -euo pipefail
-[ "${GITHUB_ACTIONS:-}" = true ] || { echo "only on GitHub's machines: it would overwrite the vault"; exit 1; }
+[ "${GITHUB_ACTIONS:-}" = true ] || { [ "${PERECIX_GUEST:-}" = 1 ] && [ -f /etc/perecix-disposable ]; } || { echo "Requires a disposable desktop"; exit 1; }
 fail() { echo "::error title=$1::$2"; exit 1; }
 package=$1 depth=$2
 D="$RUNNER_TEMP/trial"; mkdir -p "$D"
