@@ -6,7 +6,7 @@ python3 app/test/drive.py target/debug/george-safe
 """
 import json, os, pathlib, subprocess, sys, tempfile, threading, time
 
-EXE = sys.argv[1]
+EXE = sys.argv[1] if __name__ == "__main__" else None
 MAC = sys.platform == "darwin"
 PASSWORD = "only for this trial"
 # As 0.11.5 kept them, with everything about the tab that could be set then.
@@ -194,4 +194,5 @@ def main():
             app.p.kill()
 
 
-main()
+if __name__ == "__main__":
+    main()

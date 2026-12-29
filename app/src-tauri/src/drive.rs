@@ -24,6 +24,15 @@ pub fn start(app: &AppHandle) {
 }
 
 fn one(app: &AppHandle, v: &Value) -> Value {
+    #[cfg(target_os = "macos")]
+    if v["pair_sheet"] == true {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let a = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let _ = tx.send(accept_pair_sheet(&a));
+        });
+        return json!(rx.recv_timeout(std::time::Duration::from_secs(3)).unwrap_or(false));
+    }
     if v["windows"] == true {
         return app
             .webview_windows()
@@ -53,4 +62,46 @@ fn one(app: &AppHandle, v: &Value) -> Value {
         });
     }
     rx.recv_timeout(std::time::Duration::from_secs(10)).unwrap_or(json!({ "error": "no answer" }))
+}
+
+// Only this drive process's editor sheet, never a system-wide keystroke.
+#[cfg(target_os = "macos")]
+fn accept_pair_sheet(app: &AppHandle) -> bool {
+    use objc2::{class, msg_send, runtime::AnyObject};
+    use objc2_foundation::NSString;
+    type Obj = *mut AnyObject;
+
+    fn find(view: Obj, title: &str, button: bool) -> Obj {
+        // AppKit owns the view hierarchy throughout this main-thread callback.
+        unsafe {
+            let class = if button { class!(NSButton) } else { class!(NSTextField) };
+            let matches: bool = msg_send![view, isKindOfClass: class];
+            if matches {
+                let text: Obj = if button { msg_send![view, title] } else { msg_send![view, stringValue] };
+                let equal: bool = msg_send![text, isEqualToString: &*NSString::from_str(title)];
+                if equal { return view; }
+            }
+            let children: Obj = msg_send![view, subviews];
+            let count: usize = msg_send![children, count];
+            for index in 0..count {
+                let child: Obj = msg_send![children, objectAtIndex: index];
+                let found = find(child, title, button);
+                if !found.is_null() { return found; }
+            }
+            std::ptr::null_mut()
+        }
+    }
+
+    let Some(editor) = app.get_webview_window(crate::windows::EDITOR) else { return false };
+    let Ok(window) = editor.ns_window() else { return false };
+    unsafe {
+        let sheet: Obj = msg_send![window as Obj, attachedSheet];
+        if sheet.is_null() { return false; }
+        let root: Obj = msg_send![sheet, contentView];
+        if find(root, "Pair browser extension", false).is_null() { return false; }
+        let allow = find(root, "Allow", true);
+        if allow.is_null() { return false; }
+        let _: () = msg_send![allow, performClick: std::ptr::null_mut::<AnyObject>()];
+        true
+    }
 }
