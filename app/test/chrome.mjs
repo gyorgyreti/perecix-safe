@@ -59,6 +59,7 @@ try {
     (await send('Target.getTargets')).targetInfos.find(t => t.type === 'service_worker' && t.url.startsWith('chrome-extension://' + id + '/')));
   const worker = await attach(target.targetId);
   const bg = code => evaluate(worker, code);
+  await until('extension context', () => bg("typeof hello === 'function' && !!globalThis.chrome?.runtime?.id"));
   assert.equal(await bg('chrome.runtime.getManifest().version'), version);
   console.log('Chrome loaded bundled extension ' + version);
   assert.equal(await bg('hello().then(() => state)'), 'not_paired');
