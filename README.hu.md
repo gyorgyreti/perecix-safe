@@ -139,8 +139,9 @@ megtalálja. A kedvencek és a címkék mindkét típust mutatják, a kulcsokat 
 
 **AI-k (MCP)** (Beállítások › AI-k (MCP), alapból kikapcsolva): egy AI-program, például a Claude Code vagy a Codex megkérheti az
 appot, hogy titkos fájlokat, például egy aláírókulcsot és a jelszavát mentse el a széfbe, így senkinek nem kell megnyitnia vagy
-másolnia őket. Az oldal kimásolja azt a parancsot, amely a Perecix Safe-et hozzáadja az AI-hoz. Más, MCP-t ismerő program is jó:
-a parancs `george-safe-bridge mcp`, az app mappájában lévő híd teljes útvonalával.
+másolnia őket. Az oldal kimásol egy üzenetet: illeszd be az AI-nak, és az beállítja magának a kapcsolatot. Ha a `claude` vagy a
+`codex` parancs elérhető a terminálban, egy kimásolható parancs is megteszi. Más, MCP-t ismerő program is jó: a parancs
+`george-safe-bridge mcp`, az app mappájában lévő híd teljes útvonalával.
 
 - Az AI csak a fájlok helyét (legfeljebb 10, egyenként 256 KB) és a bejegyzés nevét adja meg. A fájlokat az app olvassa be, és a
   tartalmukból semmit nem ad tovább az AI-nak.

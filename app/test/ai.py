@@ -10,6 +10,7 @@ import drive
 
 EXE = pathlib.Path(sys.argv[1]).resolve()
 BRIDGE = EXE.with_name("george-safe-bridge")
+BRIDGE_FILE = BRIDGE.with_suffix(EXE.suffix)
 WIN = sys.platform == "win32"
 SETTINGS = {"version": 5, "language": "en", "ai_enabled": True, "autolock_minutes": 0, "lock_on_screen_lock": False}
 KEY, WORD = bytes(range(256)) * 8, b"made up, not a real one\r\n"
@@ -120,6 +121,11 @@ def main():
             press("Keep it"), gone()
             assert key.read_bytes() == KEY
             check("the original stays if the user keeps it")
+
+            press("Settings"), press("AIs (MCP)"), shown("Message for the AI")
+            told = page("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Message for the AI').title")
+            assert f"Program: {app.call('ai_command')}\n" in told and app.call("ai_command").lower() == str(BRIDGE_FILE).lower(), told
+            check("the message for the AI names the bridge, so the AI can add it without a command")
 
             assert all(t not in ai.heard for t in ["made up", "bWFkZSB1c", "AAECAwQF", "renamed"]), "the AI has got something it should not"
             app.call("set_settings", settings={**app.call("get_settings"), "ai_enabled": False})
