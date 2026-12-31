@@ -52,10 +52,11 @@
     ['generator', tr('Generátor', 'Generator')],
     ['sync', tr('Szinkron', 'Sync')],
     ['browser', tr('Böngésző', 'Browser')],
+    ['ai', tr('AI-k (MCP)', 'AIs (MCP)')],
     ['import', 'Import'],
     ['export', tr('Export és mentés', 'Export and backup')],
     ['about', tr('Névjegy', 'About')],
-  ] as const).filter(([k]) => !isMobile || (k !== 'tab' && k !== 'browser'));
+  ] as const).filter(([k]) => !isMobile || (k !== 'tab' && k !== 'browser' && k !== 'ai'));
 
   // Floating padlock (only on Android)
   let bubbleOn = $state(false);
@@ -135,7 +136,21 @@
   }
   $effect(() => {
     if (page === 'browser') loadBrowser();
+    if (page === 'ai') api.aiCommand().then((c) => (aiCommand = c));
   });
+
+  // AIs (MCP)
+  let aiCommand = $state('');
+  let copied = $state('');
+  const AIS = $derived([
+    ['Claude Code', `claude mcp add --scope user perecix-safe -- "${aiCommand}" mcp`],
+    ['Codex', `codex mcp add perecix-safe -- "${aiCommand}" mcp`],
+  ]);
+  async function copyCommand(name: string, text: string) {
+    await navigator.clipboard.writeText(text);
+    copied = name;
+    setTimeout(() => (copied = ''), 2500);
+  }
 
   async function load() {
     s = await api.getSettings();
@@ -537,6 +552,15 @@
         {/if}
       {/if}
     {/if}
+  {:else if s && page === 'ai'}
+    <SettingsCard hint={tr('Egy AI (például a Claude Code vagy a Codex) megkérheti a Perecix Safe-et, hogy mentsen el egy titkos fájlt, például egy aláírókulcsot. Az AI csak a fájl helyét adja meg, a tartalmát az app olvassa be. Minden mentésről te döntesz az app ablakában.', 'An AI (such as Claude Code or Codex) can ask Perecix Safe to save a secret file, for example a signing key. The AI gives only the place of the file, the app reads its content. You decide about every save in the window of the app.')}>
+      <SettingsRow text={tr('AI-k kérhetik fájlok mentését', 'AIs can ask for files to be saved')} hint={tr('Csak erről a gépről, a te fiókodból. A széfből semmit nem olvashatnak ki, nem írhatnak át és nem törölhetnek.', 'Only from this computer and your account. They can’t read, change or delete anything in the vault.')}><input type="checkbox" bind:checked={s.ai_enabled} onchange={commit} /></SettingsRow>
+      {#if s.ai_enabled}
+        <SettingsRow text={tr('AI hozzáadása', 'Add an AI')} hint={tr('A gomb egy parancsot másol. Futtasd egyszer egy terminálban, majd indítsd újra az AI-t.', 'The button copies a command. Run it once in a terminal, then restart the AI.')} buttons>
+          {#each AIS as [name, text]}<button class="btn" title={text} onclick={() => copyCommand(name, text)}><Icon name={copied === name ? 'check' : 'copy'} size={14} />{copied === name ? tr('Másolva', 'Copied') : name}</button>{/each}
+        </SettingsRow>
+      {/if}
+    </SettingsCard>
   {:else if page === 'import'}
     <SettingsCard>
       <SettingsBlock>

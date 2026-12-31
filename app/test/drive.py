@@ -11,7 +11,8 @@ MAC = sys.platform == "darwin"
 PASSWORD = "only for this trial"
 # As 0.11.5 kept them, with everything about the tab that could be set then.
 OLD = {"version": 5, "language": "en", "tab_edge": "left", "tab_monitor": "", "tab_ratio": 0.6, "tab_moved": 7, "tab_visible": True, "open_mode": "click", "open_delay_ms": 800,
-       "close_delay_ms": 1500, "tab_color": "#1D4ED8", "tab_opacity": 0.2, "panel_width": 520, "font_size": 18}
+       "close_delay_ms": 1500, "tab_color": "#1D4ED8", "tab_opacity": 0.2, "panel_width": 520, "font_size": 18,
+       "autolock_minutes": 0, "lock_on_screen_lock": False}  # nobody may be at the computer
 ENTRY = {"id": "", "title": "Sample", "username": "someone", "password": "not a real one", "urls": [""], "totp": "", "notes": "", "tags": [], "favorite": False, "on_tab": True, "color": "",
          "custom_fields": [], "expires": "", "created": 0, "modified": 0, "password_changed": 0, "deleted": 0, "history": [], "last_used": 0, "url_modes": [], "autofill": False, "autologin": False, "kind": ""}
 

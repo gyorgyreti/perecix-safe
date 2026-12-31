@@ -4,6 +4,10 @@
 //! and forwards the messages line by line. It stores nothing and has no access to the vault.
 //!
 //! If the app is not running, it starts it on the "launch" request (the app is next to the bridge).
+//!
+//! Started as `george-safe-bridge mcp` it connects an AI program to the app instead of Chrome (mcp.rs).
+
+mod mcp;
 
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::sync::{Arc, Mutex};
@@ -69,14 +73,14 @@ mod conn {
         }
     }
 
-    pub fn endpoint() -> String {
+    pub fn endpoint(pipe: &str) -> String {
         let user: String = std::env::var("USERNAME").unwrap_or_default().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-        format!(r"\\.\pipe\george-safe-bridge-{user}")
+        format!(r"\\.\pipe\{pipe}-{user}")
     }
 
-    pub fn connect() -> io::Result<(Reader, Writer)> {
+    pub fn connect(pipe: &str, _socket: &str) -> io::Result<(Reader, Writer)> {
         let _g = rt().enter();
-        let c = ClientOptions::new().open(endpoint())?;
+        let c = ClientOptions::new().open(super::trial().unwrap_or_else(|| endpoint(pipe)))?;
         let (r, w) = tokio::io::split(c);
         Ok((Reader(r), Writer(w)))
     }
@@ -100,11 +104,16 @@ mod conn {
         }
     }
 
-    pub fn connect() -> io::Result<(Reader, Writer)> {
-        let s = UnixStream::connect(data_dir().join("bridge.sock"))?;
+    pub fn connect(_pipe: &str, socket: &str) -> io::Result<(Reader, Writer)> {
+        let s = UnixStream::connect(super::trial().map(PathBuf::from).unwrap_or_else(|| data_dir().join(socket)))?;
         let w = s.try_clone()?;
         Ok((s, w))
     }
+}
+
+/// Where the app of a trial listens, beside the user's own.
+fn trial() -> Option<String> {
+    std::env::var("PERECIX_SAFE_CHANNEL").ok()
 }
 
 /// Starts the app (it is next to the bridge). Closing Chrome must not take it along.
@@ -165,7 +174,7 @@ fn try_connect(out: &Out, writer: &Arc<Mutex<Option<conn::Writer>>>) -> bool {
     if writer.lock().unwrap().is_some() {
         return true;
     }
-    match conn::connect() {
+    match conn::connect("george-safe-bridge", "bridge.sock") {
         Ok((r, w)) => {
             *writer.lock().unwrap() = Some(w);
             spawn_reader(r, out.clone(), writer.clone());
@@ -190,6 +199,9 @@ fn forward(writer: &Arc<Mutex<Option<conn::Writer>>>, msg: &Value) -> bool {
 fn main() {
     // Chrome's first argument is the address of the calling extension (chrome-extension://…/).
     let origin = std::env::args().nth(1).unwrap_or_default();
+    if origin == "mcp" {
+        return mcp::run();
+    }
     let out: Out = Arc::new(Mutex::new(io::stdout()));
     let writer: Arc<Mutex<Option<conn::Writer>>> = Arc::new(Mutex::new(None));
     let mut stdin = io::stdin().lock();

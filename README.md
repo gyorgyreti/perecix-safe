@@ -133,8 +133,23 @@ favorites and the tags show both types, with the keys at the end under their own
   file writes out the original bytes, unencrypted.
 - Replaced and deleted values stay among the *Previous values* (20 at most for each entry).
 - They do not go on the tab, into the browser extension or into the CSV export.
+- An AI can ask for a file to be saved here, see the next part.
 - An older version that does not know the type (up to 0.8.2) shows it as a plain entry with hidden fields. Do not edit it
   there: the line breaks of a value with several lines can get lost.
+
+**AIs (MCP)** (Settings › AIs (MCP), off by default): an AI program such as Claude Code or Codex can ask for secret files, for
+example a signing key and its password, to be saved in the vault, so nobody has to open or copy them. The page copies the
+command that adds Perecix Safe to the AI. Other programs that know MCP work too: the command is
+`george-safe-bridge mcp`, with the full path of the bridge in the app's folder.
+
+- The AI gives only the paths of the files (10 at most, 256 KB each) and a name for the entry. The app reads the files itself,
+  and passes nothing of their content on to the AI.
+- Every save is your decision, in the app's window: you see who asks and which files, and can change the name. A locked vault has
+  to be unlocked first; the AI waits meanwhile. The files become one new entry among the *Keys*.
+- After saving, the app offers to delete the original files. It deletes, for good, only what it finds byte for byte in the
+  vault read back from the disk. (On an SSD the traces of a deleted file may stay for a while.)
+- An AI can't read, change or delete anything in the vault: there is no such call. Files on the network can't be asked for.
+- An update of the app ends the connection; restart the AI after it, if it does not connect again by itself.
 
 **Tray icon** (next to the clock on Windows, in the menu bar on macOS): click: editor; right-click: panel, lock,
 the tab at the edge of the screen on or off, quit. When its window is closed, the app goes on running in the
@@ -178,6 +193,7 @@ cargo test -p vault-core          # the core's tests (URL matching too)
 cd app && npm ci && npm run check # type check of the interface
 cargo build -p george-safe --features drive,tauri/custom-protocol   # (after npm run bridge && npm run build)
 python3 app/test/drive.py target/debug/george-safe   # the tab of the real app, with a vault of its own
+python3 app/test/ai.py target/debug/george-safe      # what an AI can have saved (MCP), with made-up files
 cd app && npx tauri dev           # run in development mode
 cd app && npx tauri build         # installer for this machine
 ```

@@ -176,6 +176,7 @@ jobs:
         run: |
           cargo build -p george-safe --features drive,tauri/custom-protocol
           python app/test/drive.py target/debug/george-safe
+          python app/test/ai.py target/debug/george-safe
 
   android:
     if: contains(inputs.local, 'android') == false

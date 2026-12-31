@@ -38,6 +38,8 @@ pub struct LocalSettings {
     pub browser_inline_popup: bool,
     /// Starts the app without asking on a page set to fill automatically
     pub browser_launch_auto: bool,
+    /// An AI may ask to have a file saved (MCP, see ai.rs); the user decides about every one
+    pub ai_enabled: bool,
     /// Version of the settings' format (for changing default values)
     pub version: u32,
 }
@@ -68,6 +70,7 @@ impl Default for LocalSettings {
             browser_enabled: false,
             browser_inline_popup: true,
             browser_launch_auto: false,
+            ai_enabled: false,
             version: SETTINGS_VERSION,
         }
     }

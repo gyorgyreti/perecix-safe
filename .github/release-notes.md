@@ -1,6 +1,6 @@
-**1.1.4** — Version-only release; no feature changes. Verification of Perecix Deploy.
+**1.2.0** — An AI (Claude Code, Codex or another one that knows MCP) can ask for secret files, such as a signing key, to be saved in the vault. It gives only the paths, the app reads the files itself, and you decide about every save in the window of the app. After saving, it offers to delete the original files. An AI can't read, change or delete anything in the vault. Off by default: Settings › AIs (MCP).
 
-**1.1.4** – Csak verzióemelés, funkcionális változás nélkül. A Perecix Deploy ellenőrzése.
+**1.2.0** – Egy AI (Claude Code, Codex vagy más, MCP-t ismerő program) megkérheti az appot, hogy titkos fájlokat, például egy aláírókulcsot mentsen el a széfbe. Az AI csak a fájlok helyét adja meg, a tartalmukat az app olvassa be, és minden mentésről te döntesz az app ablakában. Mentés után felajánlja az eredeti fájlok törlését. Az AI a széfből semmit nem olvashat ki, nem írhat át és nem törölhet. Alapból kikapcsolva: Beállítások › AI-k (MCP).
 
 Install: on Windows the *_x64-setup.exe, on macOS the *.dmg (Apple silicon and Intel), on Android the perecix-safe-*.apk (the george-safe-*.apk is the same, for updating old versions: the app used to be called George Safe). An installed app offers the update by itself. The app is available in English and Hungarian.
 
