@@ -858,6 +858,10 @@ pub fn set_settings(app: AppHandle, settings: LocalSettings) -> Res<()> {
     if new.browser_enabled != old.browser_enabled {
         crate::bridge::apply(&app);
     }
+    #[cfg(desktop)]
+    if new.ai_enabled != old.ai_enabled {
+        crate::ai::apply(&app);
+    }
     if new.hide_from_capture != old.hide_from_capture {
         windows::apply_capture_protection(&app);
     }

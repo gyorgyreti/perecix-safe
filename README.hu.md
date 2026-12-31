@@ -133,8 +133,23 @@ megtalálja. A kedvencek és a címkék mindkét típust mutatják, a kulcsokat 
   bájtokat menti ki, titkosítatlanul.
 - A lecserélt és törölt értékek a *Korábbi értékek* között maradnak (bejegyzésenként legfeljebb 20).
 - Nem kerül a fülre, a böngészőbővítménybe és a CSV-exportba.
+- Egy AI is kérheti, hogy egy fájl ide kerüljön, lásd a következő részt.
 - A típust nem ismerő régebbi verzió (0.8.2-ig) sima bejegyzésnek mutatja, rejtett mezőkkel. Ott ne szerkeszd: a
   több soros érték sortörései elveszhetnek.
+
+**AI-k (MCP)** (Beállítások › AI-k (MCP), alapból kikapcsolva): egy AI-program, például a Claude Code vagy a Codex megkérheti az
+appot, hogy titkos fájlokat, például egy aláírókulcsot és a jelszavát mentse el a széfbe, így senkinek nem kell megnyitnia vagy
+másolnia őket. Az oldal kimásolja azt a parancsot, amely a Perecix Safe-et hozzáadja az AI-hoz. Más, MCP-t ismerő program is jó:
+a parancs `george-safe-bridge mcp`, az app mappájában lévő híd teljes útvonalával.
+
+- Az AI csak a fájlok helyét (legfeljebb 10, egyenként 256 KB) és a bejegyzés nevét adja meg. A fájlokat az app olvassa be, és a
+  tartalmukból semmit nem ad tovább az AI-nak.
+- Minden mentésről te döntesz az app ablakában: látod, ki kéri és melyik fájlokat, és átírhatod a nevet. A zárolt széfet előbb fel
+  kell oldani, az AI addig vár. A fájlokból egy új bejegyzés lesz a *Kulcsok* között.
+- Mentés után az app felajánlja az eredeti fájlok törlését. Véglegesen, és csak azt törli, amit a lemezről visszaolvasott
+  széfben bájtra pontosan megtalál. (SSD-n a törölt fájl nyomai egy ideig megmaradhatnak.)
+- Az AI a széfből semmit nem olvashat ki, nem írhat át és nem törölhet: ilyen hívás nincs. Hálózati fájl nem kérhető.
+- Az app frissítése megszakítja a kapcsolatot; utána indítsd újra az AI-t, ha magától nem kapcsolódik újra.
 
 **Tálcaikon** (Windowson az óra mellett, macOS-en a menüsorban): kattintás – szerkesztő; jobb klikk –
 panel, zárolás, a képernyő szélén lévő fül be- és kikapcsolása, kilépés. Az ablak bezárásakor a
@@ -180,6 +195,7 @@ cargo test -p vault-core          # a mag tesztjei (az URL-egyezésé is)
 cd app && npm ci && npm run check # a felület típusellenőrzése
 cargo build -p george-safe --features drive,tauri/custom-protocol   # (az npm run bridge && npm run build után)
 python3 app/test/drive.py target/debug/george-safe   # az igazi app füle, saját próbaszéffel
+python3 app/test/ai.py target/debug/george-safe      # mit menthet el egy AI (MCP), kitalált fájlokkal
 cd app && npx tauri dev           # futtatás fejlesztői módban
 cd app && npx tauri build         # telepítő az adott gépre
 ```

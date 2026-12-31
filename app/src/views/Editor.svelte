@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, on, applyTheme, noteActivity, type Status } from '../lib/api';
+  import { api, on, applyTheme, noteActivity, type AiAsk as Ask, type Status } from '../lib/api';
+  import AiAsk from '../editor/AiAsk.svelte';
   import Setup from '../editor/Setup.svelte';
   import Unlock from '../editor/Unlock.svelte';
   import Main from '../editor/Main.svelte';
@@ -26,6 +27,12 @@
   let quickOffer = $state<{ password: string; method: string } | null>(null);
 
   let asking = $state(false);
+
+  // What an AI asks for; a locked vault has to be unlocked first.
+  let ask = $state<Ask | null>(null);
+  async function loadAsk() {
+    if (!isMobile) ask = await api.aiAsk();
+  }
 
   async function onPassword(password: string) {
     asking = true;
@@ -66,7 +73,9 @@
 
   onMount(() => {
     refresh();
+    loadAsk();
     const subs = [
+      on('ai-ask', loadAsk),
       on('locked', onLocked),
       on('editor-opened', onOpened),
       on('unlocked', refresh),
@@ -95,10 +104,11 @@
 {:else if !status.exists}
   <Setup {status} onDone={refresh} {onPassword} />
 {:else if !status.unlocked}
-  <Unlock bind:this={unlockView} {status} {offer} onDone={refresh} {onPassword} />
+  <Unlock bind:this={unlockView} {status} {offer} {ask} onDone={refresh} {onPassword} />
 {:else}
   <Main {status} asking={asking || !!quickOffer} bind:route={nav} />
-  {#if quickOffer}<QuickOffer {...quickOffer} onClose={() => (quickOffer = null)} />{/if}
+  {#if quickOffer}<QuickOffer {...quickOffer} onClose={() => (quickOffer = null)} />
+  {:else if ask && !asking}{#key ask.id}<AiAsk {ask} onAnswered={loadAsk} />{/key}{/if}
 {/if}
 
 <style>

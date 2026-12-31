@@ -108,7 +108,8 @@ pub fn apply(app: &AppHandle) {
         if srv.is_none() {
             let a = app.clone();
             *srv = Some(tauri::async_runtime::spawn(async move {
-                if let Err(e) = serve(a).await {
+                let one = a.clone();
+                if let Err(e) = serve(endpoint(&a, "george-safe-bridge", "bridge.sock"), move |c| serve_conn(one.clone(), c)).await {
                     log::error!("the browser channel has stopped: {e}");
                 }
             }));
@@ -128,7 +129,7 @@ pub fn listen(app: &AppHandle) {
     }
 }
 
-fn bridge_exe() -> std::io::Result<PathBuf> {
+pub fn bridge_exe() -> std::io::Result<PathBuf> {
     let exe = std::env::current_exe()?;
     let dir = exe.parent().ok_or_else(|| std::io::Error::other("there is no program folder"))?;
     Ok(dir.join(if cfg!(windows) { "george-safe-bridge.exe" } else { "george-safe-bridge" }))
@@ -209,39 +210,42 @@ fn copy_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
 }
 
 // ---------------------------------------------------------------------------
-// Csatorna
+// The local channel (that of the AIs too: ai.rs)
 // ---------------------------------------------------------------------------
 
 #[cfg(windows)]
-pub fn pipe_name() -> String {
+pub fn endpoint(_: &AppHandle, pipe: &str, _socket: &str) -> String {
     let user: String = std::env::var("USERNAME").unwrap_or_default().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-    format!(r"\\.\pipe\george-safe-bridge-{user}")
+    format!(r"\\.\pipe\{pipe}-{user}")
+}
+
+#[cfg(unix)]
+pub fn endpoint(app: &AppHandle, _pipe: &str, socket: &str) -> PathBuf {
+    app.state::<AppState>().data_dir.join(socket)
 }
 
 #[cfg(windows)]
-async fn serve(app: AppHandle) -> std::io::Result<()> {
+pub async fn serve<F: std::future::Future<Output = ()> + Send + 'static>(name: String, one: impl Fn(tokio::net::windows::named_pipe::NamedPipeServer) -> F) -> std::io::Result<()> {
     use tokio::net::windows::named_pipe::ServerOptions;
-    let name = pipe_name();
     // The first instance is ours: if another program has already created this name, we do not connect to it.
     let mut server = ServerOptions::new().first_pipe_instance(true).reject_remote_clients(true).create(&name)?;
     loop {
         server.connect().await?;
         let conn = server;
         server = ServerOptions::new().reject_remote_clients(true).create(&name)?;
-        tauri::async_runtime::spawn(serve_conn(app.clone(), conn));
+        tauri::async_runtime::spawn(one(conn));
     }
 }
 
 #[cfg(unix)]
-async fn serve(app: AppHandle) -> std::io::Result<()> {
+pub async fn serve<F: std::future::Future<Output = ()> + Send + 'static>(path: PathBuf, one: impl Fn(tokio::net::UnixStream) -> F) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
-    let path = app.state::<AppState>().data_dir.join("bridge.sock");
     let _ = std::fs::remove_file(&path);
     let listener = tokio::net::UnixListener::bind(&path)?;
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
     loop {
         let (conn, _) = listener.accept().await?;
-        tauri::async_runtime::spawn(serve_conn(app.clone(), conn));
+        tauri::async_runtime::spawn(one(conn));
     }
 }
 

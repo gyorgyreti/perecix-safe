@@ -194,6 +194,7 @@ if [ "$part" = windows ]; then
     cp "$(jq -r 'select(.executable != null) | .executable' "$W/windows-tests.json" | tail -1)" "$W/out/keychain-test.exe"
     cargo build -p george-safe --features drive,tauri/custom-protocol
     python app/test/drive.py target/debug/george-safe
+    python app/test/ai.py target/debug/george-safe
   )
 cp "$W"/windows/target/release/bundle/nsis/*-setup.exe "$W/out/"
   jq -n --arg commit "$commit" '{commit: $commit}' > "$W/out/ready.json"

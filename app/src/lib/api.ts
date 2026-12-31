@@ -195,9 +195,19 @@ export interface LocalSettings {
   browser_enabled: boolean;
   browser_inline_popup: boolean;
   browser_launch_auto: boolean;
+  ai_enabled: boolean;
   google_email: string;
   sync_enabled: boolean;
   version: number;
+}
+
+/** Files an AI asks to have saved; `saved`: they are, and the question is about the originals. */
+export interface AiAsk {
+  id: string;
+  client: string;
+  title: string;
+  files: { path: string; name: string; size: number }[];
+  saved: boolean;
 }
 
 export interface TabLook {
@@ -322,6 +332,11 @@ export const api = {
   updateInstall: () => invoke<void>('update_install'),
   browserInfo: () => invoke<BrowserInfo>('browser_info'),
   browserUnpair: (keyHash: string) => invoke<void>('browser_unpair', { keyHash }),
+  aiCommand: () => invoke<string>('ai_command'),
+  aiAsk: () => invoke<AiAsk | null>('ai_ask'),
+  aiSave: (id: string, title: string) => invoke<void>('ai_save', { id, title }),
+  aiDecline: (id: string) => invoke<void>('ai_decline', { id }),
+  aiOriginals: (id: string, remove: boolean) => invoke<void>('ai_originals', { id, delete: remove }),
   syncAdoptPassword: (password: string) => invoke<void>('sync_adopt_password', { password }),
 };
 
