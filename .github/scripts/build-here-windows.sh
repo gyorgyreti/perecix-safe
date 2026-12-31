@@ -126,6 +126,18 @@ windows() {
   # The NSIS that Tauri downloads stays in the copy too, not in the user's folder.
   .github/scripts/windows-installer.sh --config '{"bundle":{"useLocalToolsDir":true}}'
 }
+# On the finished copy: a step of its own, so what is done of it is counted too.
+tests() {
+  cd "$W/windows"
+  (cd app && npm run check)
+  (cd app && npm run bridge)
+  cargo test -p vault-core
+  cargo test -p george-safe --lib --no-run --message-format=json > "$W/windows-tests.json"
+  cp "$(jq -r 'select(.executable != null) | .executable' "$W/windows-tests.json" | tail -1)" "$W/out/keychain-test.exe"
+  cargo build -p george-safe --features drive,tauri/custom-protocol
+  python app/test/drive.py target/debug/george-safe
+  python app/test/ai.py target/debug/george-safe
+}
 # The emulator is x86, phones are ARM, but this Android image can run ARM code too: the very APK that goes out is tried.
 android() {
   copy android
@@ -195,18 +207,9 @@ mkdir -p "$W/out" "$W/trial"; find "$W/out" "$W/trial" "$W/windows/target/releas
 if [ "$part" = windows ]; then
   step windows windows
   all_well
-  (
-    cd "$W/windows"
-    (cd app && npm run check)
-    (cd app && npm run bridge)
-    cargo test -p vault-core
-    cargo test -p george-safe --lib --no-run --message-format=json > "$W/windows-tests.json"
-    cp "$(jq -r 'select(.executable != null) | .executable' "$W/windows-tests.json" | tail -1)" "$W/out/keychain-test.exe"
-    cargo build -p george-safe --features drive,tauri/custom-protocol
-    python app/test/drive.py target/debug/george-safe
-    python app/test/ai.py target/debug/george-safe
-  )
-cp "$W"/windows/target/release/bundle/nsis/*-setup.exe "$W/out/"
+  step tests tests
+  all_well
+  cp "$W"/windows/target/release/bundle/nsis/*-setup.exe "$W/out/"
   jq -n --arg commit "$commit" '{commit: $commit}' > "$W/out/ready.json"
   exit 0
 fi

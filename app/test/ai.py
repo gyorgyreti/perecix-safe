@@ -10,7 +10,7 @@ import drive
 
 EXE = pathlib.Path(sys.argv[1]).resolve()
 BRIDGE = EXE.with_name("george-safe-bridge")
-BRIDGE_FILE = BRIDGE.with_suffix(EXE.suffix)
+BRIDGE_FILE = BRIDGE.with_suffix(".exe" if sys.platform == "win32" else "")
 WIN = sys.platform == "win32"
 SETTINGS = {"version": 5, "language": "en", "ai_enabled": True, "autolock_minutes": 0, "lock_on_screen_lock": False}
 KEY, WORD = bytes(range(256)) * 8, b"made up, not a real one\r\n"
