@@ -146,6 +146,20 @@
     ['Claude Code', `claude mcp add --scope user perecix-safe -- "${aiCommand}" mcp`],
     ['Codex', `codex mcp add perecix-safe -- "${aiCommand}" mcp`],
   ]);
+  // Works without the `claude` and `codex` commands too, which the desktop apps don't put on the PATH.
+  const AI_MESSAGE = $derived(tr(
+    `Add hozzá magadhoz a Perecix Safe MCP-szerverét, minden projektemhez (felhasználói szinten).
+Név: perecix-safe
+Típus: stdio
+Program: ${aiCommand}
+Egyetlen argumentum: mcp
+Ha a „claude” vagy a „codex” parancs nem érhető el, írd be a beállításfájlodba: a Claude Code-nál a ~/.claude.json legfelső szintű „mcpServers” részébe, a Codexnél a ~/.codex/config.toml [mcp_servers.perecix-safe] részébe. A fájl többi részét hagyd változatlanul. A végén szólj, hogy indítsalak újra.`,
+    `Add the MCP server of Perecix Safe to yourself, for all my projects (user scope).
+Name: perecix-safe
+Type: stdio
+Program: ${aiCommand}
+Its only argument: mcp
+If the “claude” or “codex” command isn’t available, write it into your settings file: for Claude Code the top-level “mcpServers” of ~/.claude.json, for Codex the [mcp_servers.perecix-safe] part of ~/.codex/config.toml. Leave the rest of the file as it is. When done, tell me to restart you.`));
   async function copyCommand(name: string, text: string) {
     await navigator.clipboard.writeText(text);
     copied = name;
@@ -556,7 +570,10 @@
     <SettingsCard hint={tr('Egy AI (például a Claude Code vagy a Codex) megkérheti a Perecix Safe-et, hogy mentsen el egy titkos fájlt, például egy aláírókulcsot. Az AI csak a fájl helyét adja meg, a tartalmát az app olvassa be. Minden mentésről te döntesz az app ablakában.', 'An AI (such as Claude Code or Codex) can ask Perecix Safe to save a secret file, for example a signing key. The AI gives only the place of the file, the app reads its content. You decide about every save in the window of the app.')}>
       <SettingsRow text={tr('AI-k kérhetik fájlok mentését', 'AIs can ask for files to be saved')} hint={tr('Csak erről a gépről, a te fiókodból. A széfből semmit nem olvashatnak ki, nem írhatnak át és nem törölhetnek.', 'Only from this computer and your account. They can’t read, change or delete anything in the vault.')}><input type="checkbox" bind:checked={s.ai_enabled} onchange={commit} /></SettingsRow>
       {#if s.ai_enabled}
-        <SettingsRow text={tr('AI hozzáadása', 'Add an AI')} hint={tr('A gomb egy parancsot másol. Futtasd egyszer egy terminálban, majd indítsd újra az AI-t.', 'The button copies a command. Run it once in a terminal, then restart the AI.')} buttons>
+        <SettingsRow text={tr('AI hozzáadása', 'Add an AI')} hint={tr('A gomb egy üzenetet másol. Illeszd be az AI-nak, az beállítja magának a kapcsolatot, utána indítsd újra.', 'The button copies a message. Paste it to the AI, which sets up the connection for itself, then restart it.')} buttons>
+          <button class="btn" title={AI_MESSAGE} onclick={() => copyCommand('message', AI_MESSAGE)}><Icon name={copied === 'message' ? 'check' : 'copy'} size={14} />{copied === 'message' ? tr('Másolva', 'Copied') : tr('Üzenet az AI-nak', 'Message for the AI')}</button>
+        </SettingsRow>
+        <SettingsRow text={tr('Hozzáadás paranccsal', 'Add with a command')} hint={tr('Terminálban futtatható parancs. Csak akkor működik, ha ott a „claude” vagy a „codex” parancs elérhető.', 'A command to run in a terminal. It works only if the “claude” or “codex” command is available there.')} buttons>
           {#each AIS as [name, text]}<button class="btn" title={text} onclick={() => copyCommand(name, text)}><Icon name={copied === name ? 'check' : 'copy'} size={14} />{copied === name ? tr('Másolva', 'Copied') : name}</button>{/each}
         </SettingsRow>
       {/if}

@@ -138,8 +138,9 @@ favorites and the tags show both types, with the keys at the end under their own
   there: the line breaks of a value with several lines can get lost.
 
 **AIs (MCP)** (Settings › AIs (MCP), off by default): an AI program such as Claude Code or Codex can ask for secret files, for
-example a signing key and its password, to be saved in the vault, so nobody has to open or copy them. The page copies the
-command that adds Perecix Safe to the AI. Other programs that know MCP work too: the command is
+example a signing key and its password, to be saved in the vault, so nobody has to open or copy them. The page copies a
+message: paste it to the AI, which then sets up the connection for itself. Where the `claude` or `codex` command is available in
+the terminal, a command to copy does it too. Other programs that know MCP work too: the command is
 `george-safe-bridge mcp`, with the full path of the bridge in the app's folder.
 
 - The AI gives only the paths of the files (10 at most, 256 KB each) and a name for the entry. The app reads the files itself,
