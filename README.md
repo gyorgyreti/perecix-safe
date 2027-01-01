@@ -208,8 +208,8 @@ If it is missing, `google_client.json` has to be loaded by hand in the app (Sett
 
 One question is one connection: a line of JSON there, a line back. On Windows it is the named pipe
 `\\.\pipe\perecix-safe-apps-<user name>` (every character of the name that is not an English letter or a number is `_`), on a Mac
-the socket `~/Library/Application Support/George Safe/apps.sock`. If there is nobody there, the Safe does not run, is older than
-1.3.0, or this is turned off in it. On Windows open the pipe with `SECURITY_IDENTIFICATION`.
+the socket `~/Library/Application Support/George Safe/apps.sock`. If there is nobody there, the Safe does not run or is older than
+1.3.0; 1.3.0 itself does not answer either while this is turned off in it, later ones say `off`. On Windows open the pipe with `SECURITY_IDENTIFICATION`.
 
 ```
 {"v": 1, "want": "value", "entry": "Sample token", "field": "password", "show": true}
@@ -223,6 +223,10 @@ the socket `~/Library/Application Support/George Safe/apps.sock`. If there is no
   seconds: a question that nobody repeats for 10 seconds goes away.
 - `declined`: the user has said no.
 - `error`: `code` is a word for the program, `text` is for people.
+
+From 1.4.0: `"want": "status"` tells if the app is connected (`connected`, `expired`, `expires`) and what it may read (`reads`), and
+asks nothing. `"want": "connect"` asks the user to connect it, without reading anything; ask the same again until the `state` is
+`connected` or `declined`. Only Perecix Scripts may ask this while apps are turned off in the Safe: connecting it turns them on.
 
 `"want": "allowed"` tells in `fields` what could be read now without a question. If you keep what you have read in the memory, send
 its `copy` with the question: a locked Safe then answers with `"copy": true` if it may still be used. Perecix Scripts also sends which

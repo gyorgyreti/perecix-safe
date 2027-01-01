@@ -66,7 +66,7 @@
       {/each}
     </SettingsCard>
   {:else}
-    {#if s.apps_enabled}<SettingsCard><SettingsBlock><p class="muted">{tr('Még nincs összekötött app. Amikor egy app először kér valamit, itt a Safe-ben döntesz róla.', 'No app is connected yet. When an app asks for something for the first time, you decide about it here in the Safe.')}</p></SettingsBlock></SettingsCard>{/if}
+    {#if s.apps_enabled}<SettingsCard><SettingsBlock><p class="muted">{tr('Még nincs összekötött app. A Perecix Scriptset a saját beállításaiból is összekötheted. Amikor egy app először kér valamit, itt a Safe-ben döntesz róla.', 'No app is connected yet. You can connect Perecix Scripts from its own settings. When an app asks for something for the first time, you decide about it here in the Safe.')}</p></SettingsBlock></SettingsCard>{/if}
   {/each}
 
   {#if info.uses.length}

@@ -2,8 +2,8 @@
 //! back for each question; the whole of it is described in the README ("Connecting an app").
 //!
 //! Security:
-//! - only from this computer (a named pipe that refuses the network, a socket only the user can open), and only when it is
-//!   turned on;
+//! - only from this computer (a named pipe that refuses the network, a socket only the user can open). While it is turned off,
+//!   the only answer is that it is off; Perecix Scripts may ask the user to connect it, and that turns it on;
 //! - who asks is told by the operating system at every question (`caller`), never by the one who asks;
 //! - an app that no ordinary program can get into may read what the user has allowed it; about any other one the user is asked
 //!   at every reading, or for the time they choose;
@@ -174,7 +174,12 @@ fn locked(who: &Caller, script: Option<&Script>, m: &Value) -> Value {
 
 fn answer(app: &AppHandle, who: Caller, m: &Value) -> Result<Value, Bad> {
     let st = app.state::<AppState>();
-    if !st.settings.lock().apps_enabled {
+    if !st.vault_path.exists() {
+        return Err(("no-vault", "There is no vault yet.".into()));
+    }
+    let (on, wanted) = (st.settings.lock().apps_enabled, m["want"].as_str().unwrap_or_default());
+    // The user may turn it on from Perecix Scripts too, by connecting it. Any other app can't even ask.
+    if !on && !(who.scripts && wanted == "connect") {
         return Err(("off", "The user has turned this off in Perecix Safe.".into()));
     }
     if m["v"] != 1 {
@@ -183,10 +188,8 @@ fn answer(app: &AppHandle, who: Caller, m: &Value) -> Result<Value, Bad> {
     if caller::runs_anything(&who.path) {
         return Err(("not-an-app", format!("{} runs whatever it is given, so it can't be connected.", who.name)));
     }
-    if !st.vault_path.exists() {
-        return Err(("no-vault", "There is no vault yet.".into()));
-    }
-    let script = script(&who, m)?;
+    // These two are about the app itself, not about one of its scripts.
+    let script = if matches!(wanted, "status" | "connect") { None } else { script(&who, m)? };
     if !st.is_unlocked() {
         let r = locked(&who, script.as_ref(), m);
         if r["copy"] != true && m["show"] == true {
@@ -195,7 +198,9 @@ fn answer(app: &AppHandle, who: Caller, m: &Value) -> Result<Value, Bad> {
         }
         return Ok(r);
     }
-    match m["want"].as_str().unwrap_or_default() {
+    match wanted {
+        "status" => status(&st, &who),
+        "connect" => connect(app, who, on, m["show"] == true),
         "value" => value(app, who, script, m),
         // Which fields it could read now without a question. Nothing is asked and nothing is shown.
         "allowed" => {
@@ -207,8 +212,57 @@ fn answer(app: &AppHandle, who: Caller, m: &Value) -> Result<Value, Bad> {
             let fields: Vec<String> = e.map(|e| access::fields(e).into_iter().filter(|f| ok(e, f)).collect()).unwrap_or_default();
             Ok(json!({ "state": "allowed", "fields": fields.iter().map(|f| f.strip_prefix("custom:").unwrap_or(f)).collect::<Vec<_>>() }))
         }
-        _ => Err(("bad-question", "want: value or allowed".into())),
+        _ => Err(("bad-question", "want: value, allowed, status or connect".into())),
     }
+}
+
+fn weaker(who: &Caller) -> Bad {
+    ("changed", format!("{} runs with fewer rights than when it was connected, so it gets nothing.", who.name))
+}
+
+/// Whether the app that asks is connected, and what it may read. About other apps it learns nothing.
+fn status(st: &AppState, who: &Caller) -> Result<Value, Bad> {
+    let g = st.vault.lock();
+    let v = g.as_ref().ok_or(("locked", String::new()))?;
+    let a = load(st, v);
+    let Some(me) = a.app(&who.key) else { return Ok(json!({ "state": "status", "connected": false, "expired": false })) };
+    if who.level < me.level {
+        return Err(weaker(who));
+    }
+    let now = now_ms();
+    let may = |g: &&access::Grant| g.app == who.key && (g.expires == 0 || g.expires > now);
+    let title = |id: &str| v.data.active().find(|e| e.id == id).map(|e| e.title.clone());
+    let reads: Vec<Value> = a
+        .grants
+        .iter()
+        .filter(may)
+        .filter_map(|g| Some(json!({ "script": g.script.as_ref().map(|s| &s.name), "entry": title(&g.entry)?, "fields": g.fields.iter().map(|f| f.strip_prefix("custom:").unwrap_or(f)).collect::<Vec<_>>(), "expires": g.expires, "last_used": g.last_used })))
+        .collect();
+    let expired = me.expires != 0 && me.expires <= now;
+    Ok(json!({ "state": "status", "connected": !expired, "expired": expired, "expires": me.expires, "reads": reads }))
+}
+
+/// Asks the user to connect the app, before it wants to read anything. `again`: they have just pressed a button for it.
+fn connect(app: &AppHandle, who: Caller, on: bool, again: bool) -> Result<Value, Bad> {
+    let st = app.state::<AppState>();
+    let verdict = {
+        let g = st.vault.lock();
+        let Some(v) = g.as_ref() else { return Ok(json!({ "state": "waiting", "why": "locked", "copy": false })) };
+        load(&st, v).decide(&who, None, "", "", now_ms())
+    };
+    match verdict {
+        Verdict::Weaker => return Err(weaker(&who)),
+        Verdict::Ask(Why::Connect) => {}
+        _ if on => return Ok(json!({ "state": "connected" })),
+        _ => {}
+    }
+    // Scripts can't send this, only the button in Perecix Scripts, so it may be asked again at once after a no.
+    if again && who.scripts {
+        let mut now = NOW.lock();
+        now.refused.retain(|r| r.0 != who.key);
+        now.asks.retain(|a| !(a.declined && a.why == Why::Connect && a.want.who.key == who.key));
+    }
+    ask(app, Want { who, script: None, entry: String::new(), field: String::new() }, Why::Connect, String::new(), Vec::new())
 }
 
 fn value(app: &AppHandle, who: Caller, script: Option<Script>, m: &Value) -> Result<Value, Bad> {
@@ -235,7 +289,7 @@ fn value(app: &AppHandle, who: Caller, script: Option<Script>, m: &Value) -> Res
         let verdict = a.decide(who, s, &want.entry, &want.field, now_ms());
         let passed = verdict == Verdict::Ask(Why::Every) && pass(&want);
         match (verdict, e) {
-            (Verdict::Weaker, _) => return Err(("changed", format!("{} runs with fewer rights than when it was connected, so it gets nothing.", who.name))),
+            (Verdict::Weaker, _) => return Err(weaker(who)),
             (v2, Some(e)) if passed || matches!(v2, Verdict::Allowed(_)) => {
                 let out = access::value(e, &want.field).ok_or(("no-text", format!("This is not a text: {name}, {wanted}")))?;
                 a.uses.append(&mut NOW.lock().late);
@@ -345,9 +399,6 @@ pub fn apply(app: &AppHandle) {
     let enabled = app.state::<AppState>().settings.lock().apps_enabled;
     let mut srv = SERVER.lock();
     if !enabled {
-        if let Some(h) = srv.take() {
-            h.abort();
-        }
         {
             let mut now = NOW.lock();
             now.asks.clear();
@@ -356,7 +407,9 @@ pub fn apply(app: &AppHandle) {
         }
         ANSWERED.notify_all();
         let _ = app.emit("apps-ask", ());
-    } else if srv.is_none() {
+    }
+    // It listens while it is turned off too, to say so.
+    if srv.is_none() {
         let app = app.clone();
         *srv = Some(tauri::async_runtime::spawn(async move {
             let at = crate::bridge::endpoint(&app, "perecix-safe-apps", "apps.sock");
@@ -439,6 +492,8 @@ pub struct AskView {
     /// Every field of the entry that has something in it, and those allowed until now.
     fields: Vec<String>,
     had: Vec<String>,
+    /// This is turned off in the settings: connecting turns it on.
+    off: bool,
 }
 
 /// The first question that waits for the user.
@@ -451,8 +506,9 @@ pub fn apps_ask(app: AppHandle) -> Option<AskView> {
     let q = now.asks.iter().find(|a| !a.declined)?;
     let w = &q.want;
     let had = a.grant(&w.who.key, w.script.as_ref(), &w.entry).map(|g| g.fields.clone()).unwrap_or_default();
+    let off = !st.settings.lock().apps_enabled;
     // Before it is connected, what it asks for is not told to be there or not.
-    Some(AskView { id: q.id.clone(), who: w.who.clone(), script: w.script.as_ref().map(|s| s.name.clone()).unwrap_or_default(), why: q.why, title: q.title.clone(), field: w.field.clone(), fields: q.fields.clone(), had })
+    Some(AskView { id: q.id.clone(), who: w.who.clone(), script: w.script.as_ref().map(|s| s.name.clone()).unwrap_or_default(), why: q.why, title: q.title.clone(), field: w.field.clone(), fields: q.fields.clone(), had, off })
 }
 
 /// Where quick unlock is on, allowing needs the fingerprint, the face or the PIN too: another program could press the button.
@@ -485,10 +541,17 @@ pub async fn apps_allow(app: AppHandle, id: String, fields: Vec<String>, days: u
         get(&id).ok_or_else(gone)?;
     }
     match why {
-        Why::Connect => change(&app, |_, a| {
-            a.connect(&w.who, days, now_ms());
-            Ok(())
-        })?,
+        Why::Connect => {
+            change(&app, |_, a| {
+                a.connect(&w.who, days, now_ms());
+                Ok(())
+            })?;
+            let st = app.state::<AppState>();
+            if !std::mem::replace(&mut st.settings.lock().apps_enabled, true) {
+                st.save_settings();
+                let _ = app.emit("settings-changed", ());
+            }
+        }
         Why::Every => {
             let until = (minutes > 0).then(|| Instant::now() + Duration::from_secs(minutes as u64 * 60));
             // Not after it has been locked meanwhile.

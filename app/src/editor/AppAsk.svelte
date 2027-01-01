@@ -44,6 +44,7 @@
     <p class="path">{ask.who.path}</p>
     <p>{LEVEL[ask.who.level]}</p>
     <p>{ask.who.level === 'weak' ? tr('Az összekötéssel még semmit nem olvashat ki.', 'Being connected does not let it read anything yet.') : tr('Az összekötéssel még semmit nem olvashat ki: bejegyzésenként külön kérdezek.', 'Being connected does not let it read anything yet: you will be asked about each entry.')}</p>
+    {#if ask.off}<p>{tr('Ezzel a Beállítások › Alkalmazások kapcsolót is bekapcsolod. Más app ettől még nem olvashat semmit.', 'This also turns on Settings › Apps. No other app can read anything because of it.')}</p>{/if}
     <label class="field"><span>{tr('Meddig legyen összekötve?', 'How long should it be connected?')}</span><select class="input" bind:value={days} disabled={busy}>{#each DAYS as [n, text]}<option value={n}>{text}</option>{/each}</select></label>
   {:else}
     {#if WHY[ask.why]}<p class="warn">{WHY[ask.why]}</p>{/if}

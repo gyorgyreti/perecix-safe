@@ -95,12 +95,30 @@ def main():
 
             app.call("set_settings", settings={**app.call("get_settings"), "apps_enabled": False})
             time.sleep(1)
-            try:
-                r = value(script=None)
-                raise AssertionError(r)
-            except (OSError, ValueError, TimeoutError):
-                pass
-            check("it can be switched off")
+            assert value(script=None)["code"] == "off" and ask(at, want="status")["code"] == "off" and ask(at, want="connect", show=True)["code"] == "off"
+            assert app.call("apps_ask") is None
+            check("it can be switched off, and then an app can't even ask to be connected")
+
+            # Only Perecix Scripts can, from a button of its own
+            caller.write_text("scripts")
+            connect = lambda **m: ask(at, want="connect", **m)
+            assert ask(at, want="status")["code"] == "off" and value()["code"] == "off"
+            assert connect(show=True) == {"state": "waiting", "why": "connect"}
+            shown("Connect this app: Perecix Scripts?"), shown("This also turns on Settings"), press("Decline"), gone()
+            assert connect()["state"] == "declined" and connect()["state"] == "declined" and app.call("get_settings")["apps_enabled"] is False
+            assert connect(show=True)["state"] == "waiting", "the button was pressed again"
+            shown("Connect this app: Perecix Scripts?"), press("Connect"), gone()
+            assert connect()["state"] == "connected" and app.call("get_settings")["apps_enabled"] is True
+            r = ask(at, want="status")
+            assert r["connected"] is True and r["reads"] == [] and r["expires"] == 0, r
+            app.call("lock")
+            assert ask(at, want="status")["why"] == "locked"
+            app.call("unlock", password=drive.PASSWORD)
+            app.call("apps_revoke", key=app.call("apps_list")["apps"][0]["key"])
+            assert ask(at, want="status")["connected"] is False
+            caller.write_text("weak")
+            check("Perecix Scripts is connected by a button of its own, and that turns it on")
+            app.call("set_settings", settings={**app.call("get_settings"), "apps_enabled": False})
             app.p.stdin.close()
             assert app.p.wait(15) == 0
 
@@ -143,6 +161,8 @@ def main():
             assert r["value"] == SECRET and ticket and r["days"] is None, r
             gone()
             assert value()["value"] == SECRET and ask(at, want="allowed", entry="sample TOKEN", script=SCRIPT)["fields"] == ["password"]
+            r = ask(at, want="status")["reads"]
+            assert [(x["script"], x["entry"], x["fields"]) for x in r] == [("Sample script", "Sample token", ["password"])], r
             assert value(entry="Missing")["code"] == "no-entry" and value(entry="Twice")["code"] == "two-entries" and value(field="nothing")["code"] == "no-field"
             answer = later(field="username")
             shown("Until now it could read only another field"), press("Allow")
