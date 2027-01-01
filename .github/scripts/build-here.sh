@@ -117,7 +117,7 @@ mac() {
 # The keychain's test would ask on the screen here: it is only compiled, and runs on GitHub's Mac.
 mac_tests() {
   cd "$W/mac"
-  cargo test -p vault-core
+  cargo test -p vault-core -p caller
   cargo test -p george-safe --lib --no-run --target x86_64-apple-darwin --message-format=json > "$W/tests.json"
   cp "$(jq -r 'select(.reason == "compiler-artifact" and .profile.test and .target.name == "george_safe_lib") | .executable' "$W/tests.json" | tail -1)" "$W/out/keychain-test"
 }

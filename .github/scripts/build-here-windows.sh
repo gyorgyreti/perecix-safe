@@ -131,12 +131,13 @@ tests() {
   cd "$W/windows"
   (cd app && npm run check)
   (cd app && npm run bridge)
-  cargo test -p vault-core
+  cargo test -p vault-core -p caller
   cargo test -p george-safe --lib --no-run --message-format=json > "$W/windows-tests.json"
   cp "$(jq -r 'select(.executable != null) | .executable' "$W/windows-tests.json" | tail -1)" "$W/out/keychain-test.exe"
   cargo build -p george-safe --features drive,tauri/custom-protocol
   python app/test/drive.py target/debug/george-safe
   python app/test/ai.py target/debug/george-safe
+  python app/test/apps.py target/debug/george-safe
 }
 # The emulator is x86, phones are ARM, but this Android image can run ARM code too: the very APK that goes out is tried.
 android() {

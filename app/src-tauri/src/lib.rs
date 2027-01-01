@@ -6,6 +6,8 @@ extern crate vault_core;
 
 #[cfg(desktop)]
 mod ai;
+#[cfg(desktop)]
+mod apps;
 mod biometric;
 mod bridge;
 #[cfg_attr(mobile, path = "mobile/clipboard.rs")]
@@ -240,6 +242,7 @@ pub fn run() {
                 bridge::listen(&handle);
                 bridge::apply(&handle);
                 ai::apply(&handle);
+                apps::apply(&handle);
             }
 
             let autostarted = std::env::args().any(|a| a == "--autostart");
@@ -338,6 +341,16 @@ pub fn run() {
             ai::ai_decline,
             #[cfg(desktop)]
             ai::ai_originals,
+            #[cfg(desktop)]
+            apps::apps_ask,
+            #[cfg(desktop)]
+            apps::apps_allow,
+            #[cfg(desktop)]
+            apps::apps_decline,
+            #[cfg(desktop)]
+            apps::apps_list,
+            #[cfg(desktop)]
+            apps::apps_revoke,
         ])
         .build(context)
         .expect("Perecix Safe did not start")

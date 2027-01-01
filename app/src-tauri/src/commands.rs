@@ -862,6 +862,10 @@ pub fn set_settings(app: AppHandle, settings: LocalSettings) -> Res<()> {
     if new.ai_enabled != old.ai_enabled {
         crate::ai::apply(&app);
     }
+    #[cfg(desktop)]
+    if new.apps_enabled != old.apps_enabled {
+        crate::apps::apply(&app);
+    }
     if new.hide_from_capture != old.hide_from_capture {
         windows::apply_capture_protection(&app);
     }
@@ -925,7 +929,14 @@ pub async fn change_password(app: AppHandle, old: String, new: String) -> Res<bo
             return Err(tr!("A széf közben megváltozott; próbáld újra.", "The vault has changed in the meantime. Try again.").into());
         }
         let had = v.has_recovery();
+        // They are sealed with the key of the vault, which is a new one from now on.
+        #[cfg(desktop)]
+        let apps = crate::apps::load(&st, v);
         v.apply_password_change(&kek.0, kek.1).map_err(err)?;
+        #[cfg(desktop)]
+        if let Err(e) = crate::apps::save(&st, v, &apps) {
+            log::error!("the permissions of the apps are lost: {e}");
+        }
         quick_password_used(&app, v);
         had
     };

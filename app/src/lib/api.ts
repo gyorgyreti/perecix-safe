@@ -196,6 +196,7 @@ export interface LocalSettings {
   browser_inline_popup: boolean;
   browser_launch_auto: boolean;
   ai_enabled: boolean;
+  apps_enabled: boolean;
   google_email: string;
   sync_enabled: boolean;
   version: number;
@@ -208,6 +209,27 @@ export interface AiAsk {
   title: string;
   files: { path: string; name: string; size: number }[];
   saved: boolean;
+}
+
+/** How surely the system can tell which program it is: `weak` is asked about at every reading. */
+export type AppLevel = 'weak' | 'signed' | 'admin';
+/** An app asks to be connected, or to read something. */
+export interface AppAsk {
+  id: string;
+  who: { key: string; name: string; path: string; level: AppLevel; scripts: boolean };
+  script: string;
+  why: 'connect' | 'new' | 'changed' | 'expired' | 'field' | 'every';
+  title: string;
+  field: string;
+  fields: string[];
+  had: string[];
+}
+export interface AppsInfo {
+  apps: { key: string; name: string; path: string; level: AppLevel; connected: number; expires: number; last_used: number }[];
+  grants: { id: string; app: string; script: { name: string } | null; entry: string; fields: string[]; created: number; expires: number; last_used: number; uses: number }[];
+  uses: { at: number; app: string; script: string; entry: string; field: string }[];
+  titles: Record<string, string>;
+  passes: { app: string; entry: string; field: string; left: number | null }[];
 }
 
 export interface TabLook {
@@ -337,6 +359,11 @@ export const api = {
   aiSave: (id: string, title: string) => invoke<void>('ai_save', { id, title }),
   aiDecline: (id: string) => invoke<void>('ai_decline', { id }),
   aiOriginals: (id: string, remove: boolean) => invoke<void>('ai_originals', { id, delete: remove }),
+  appsAsk: () => invoke<AppAsk | null>('apps_ask'),
+  appsAllow: (id: string, fields: string[], days: number, minutes: number) => invoke<void>('apps_allow', { id, fields, days, minutes }),
+  appsDecline: (id: string) => invoke<void>('apps_decline', { id }),
+  appsList: () => invoke<AppsInfo>('apps_list'),
+  appsRevoke: (key: string, grant?: string) => invoke<void>('apps_revoke', { key, grant }),
   syncAdoptPassword: (password: string) => invoke<void>('sync_adopt_password', { password }),
 };
 

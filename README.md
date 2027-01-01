@@ -152,6 +152,23 @@ the terminal, a command to copy does it too. Other programs that know MCP work t
 - An AI can't read, change or delete anything in the vault: there is no such call. Files on the network can't be asked for.
 - An update of the app ends the connection; restart the AI after it, if it does not connect again by itself.
 
+**Apps** (Settings › Apps, off by default): another program of this computer, such as Perecix Scripts, can read a password or a
+token from the vault, if you have connected it.
+
+- Only from this computer, and only while the vault is unlocked. If it is locked, the program waits until you unlock it.
+- The system tells which program asks, not the program itself. The first time you decide whether to connect it, and for how
+  long. Being connected does not let it read anything yet.
+- A program that others can't get into (on Windows: installed among the programs and running as administrator; on a Mac: signed,
+  with the hardened runtime) may read what you have allowed it, by entry and field, until the date you choose. Of Perecix
+  Scripts each script is allowed apart, and if the script changes, you are asked again.
+- About any other program you are asked at every reading. You can allow it for 15 minutes, 1 hour, 24 hours or until the vault
+  is locked; locking always ends it. Programs that run whatever they are given (Python, Node, PowerShell and the like) can't be
+  connected.
+- You see what was read, by whom and when, and can take back any permission. The list is kept on this computer only, sealed with the
+  key of the vault.
+- What a program has read, it knows. And this does not protect from a harmful program that already runs in your name: that one could
+  watch the Safe itself.
+
 **Tray icon** (next to the clock on Windows, in the menu bar on macOS): click: editor; right-click: panel, lock,
 the tab at the edge of the screen on or off, quit. When its window is closed, the app goes on running in the
 background.
@@ -187,6 +204,30 @@ The Google client gets into the installer from the repository's **GOOGLE_CLIENT_
 Secrets and variables → Actions*; its value is the whole content of `google_client.json`, the same as for Perecix Notes).
 If it is missing, `google_client.json` has to be loaded by hand in the app (Settings › Sync).
 
+## Connecting an app
+
+One question is one connection: a line of JSON there, a line back. On Windows it is the named pipe
+`\\.\pipe\perecix-safe-apps-<user name>` (every character of the name that is not an English letter or a number is `_`), on a Mac
+the socket `~/Library/Application Support/George Safe/apps.sock`. If there is nobody there, the Safe does not run, is older than
+1.3.0, or this is turned off in it. On Windows open the pipe with `SECURITY_IDENTIFICATION`.
+
+```
+{"v": 1, "want": "value", "entry": "Sample token", "field": "password", "show": true}
+```
+
+`field` is `username`, `password`, `code`, or the name of the entry's own field. With `show`, a locked Safe opens its window. The
+`state` of the answer:
+
+- `value`: it is in `value`. `days`: the permission ends in so many days, if that is soon. `copy`: see below.
+- `waiting`: the user has to do something, `why` tells what: `locked`, `connect` or `allow`. Ask the same again, at least every few
+  seconds: a question that nobody repeats for 10 seconds goes away.
+- `declined`: the user has said no.
+- `error`: `code` is a word for the program, `text` is for people.
+
+`"want": "allowed"` tells in `fields` what could be read now without a question. If you keep what you have read in the memory, send
+its `copy` with the question: a locked Safe then answers with `"copy": true` if it may still be used. Perecix Scripts also sends which
+script asks (`script`: `id`, `name`, `hash`); of any other program that does not count.
+
 ## Development
 
 ```
@@ -195,6 +236,7 @@ cd app && npm ci && npm run check # type check of the interface
 cargo build -p george-safe --features drive,tauri/custom-protocol   # (after npm run bridge && npm run build)
 python3 app/test/drive.py target/debug/george-safe   # the tab of the real app, with a vault of its own
 python3 app/test/ai.py target/debug/george-safe      # what an AI can have saved (MCP), with made-up files
+python3 app/test/apps.py target/debug/george-safe    # what other apps can read, with a vault of its own
 cd app && npx tauri dev           # run in development mode
 cd app && npx tauri build         # installer for this machine
 ```

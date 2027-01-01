@@ -111,7 +111,7 @@ jobs:
             target/*.app.tar.gz
           if-no-files-found: error
       - name: Core
-        run: cargo test -p vault-core
+        run: cargo test -p vault-core -p caller
       # The app's crate needs the bridge of this kind of Mac too.
       - name: Keychain entries with a new name
         run: (cd app && npm run bridge) && cargo test -p george-safe --lib keystore
@@ -167,7 +167,7 @@ jobs:
         shell: bash
         run: cd app && npm ci && npm run check && npm run bridge && npm run build
       - name: Core
-        run: cargo test -p vault-core
+        run: cargo test -p vault-core -p caller
       - name: Keychain entries with a new name, and the settings
         run: cargo test -p george-safe --lib
       - name: The tab of the real app
@@ -177,6 +177,7 @@ jobs:
           cargo build -p george-safe --features drive,tauri/custom-protocol
           python app/test/drive.py target/debug/george-safe
           python app/test/ai.py target/debug/george-safe
+          python app/test/apps.py target/debug/george-safe
 
   android:
     if: contains(inputs.local, 'android') == false

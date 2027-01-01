@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, on, applyTheme, noteActivity, type AiAsk as Ask, type Status } from '../lib/api';
+  import { api, on, applyTheme, noteActivity, type AiAsk as Ask, type AppAsk as AppQuestion, type Status } from '../lib/api';
   import AiAsk from '../editor/AiAsk.svelte';
+  import AppAsk from '../editor/AppAsk.svelte';
   import Setup from '../editor/Setup.svelte';
   import Unlock from '../editor/Unlock.svelte';
   import Main from '../editor/Main.svelte';
@@ -33,6 +34,12 @@
   async function loadAsk() {
     if (!isMobile) ask = await api.aiAsk();
   }
+  // What another app asks for. While the vault is locked only its name is known.
+  let appAsk = $state<AppQuestion | null>(null);
+  let waits = $state('');
+  async function loadAppAsk() {
+    if (!isMobile) appAsk = await api.appsAsk();
+  }
 
   async function onPassword(password: string) {
     asking = true;
@@ -47,6 +54,7 @@
     offer = isMobile && !!p?.auto && document.visibilityState === 'visible' && Date.now() - shownAt < 3000;
     offerWhenOpened = !offer;
     quickOffer = null;
+    appAsk = null;
     refresh();
   }
 
@@ -74,11 +82,14 @@
   onMount(() => {
     refresh();
     loadAsk();
+    loadAppAsk();
     const subs = [
       on('ai-ask', loadAsk),
+      on('apps-ask', loadAppAsk),
+      on('apps-waits', (name: string) => (waits = name)),
       on('locked', onLocked),
       on('editor-opened', onOpened),
-      on('unlocked', refresh),
+      on('unlocked', () => ((waits = ''), refresh(), loadAppAsk())),
       on('vault-available', refresh),
       on('settings-changed', refresh),
       on('sync-status', (s) => status && (status = { ...status, sync: s })),
@@ -104,11 +115,12 @@
 {:else if !status.exists}
   <Setup {status} onDone={refresh} {onPassword} />
 {:else if !status.unlocked}
-  <Unlock bind:this={unlockView} {status} {offer} {ask} onDone={refresh} {onPassword} />
+  <Unlock bind:this={unlockView} {status} {offer} {ask} {waits} onDone={refresh} {onPassword} />
 {:else}
   <Main {status} asking={asking || !!quickOffer} bind:route={nav} />
   {#if quickOffer}<QuickOffer {...quickOffer} onClose={() => (quickOffer = null)} />
-  {:else if ask && !asking}{#key ask.id}<AiAsk {ask} onAnswered={loadAsk} />{/key}{/if}
+  {:else if ask && !asking}{#key ask.id}<AiAsk {ask} onAnswered={loadAsk} />{/key}
+  {:else if appAsk && !asking}{#key appAsk.id}<AppAsk ask={appAsk} onAnswered={loadAppAsk} />{/key}{/if}
 {/if}
 
 <style>

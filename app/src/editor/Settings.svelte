@@ -11,6 +11,7 @@
   import { declineQuickOffer } from '../lib/quick-offer';
   import { api, on, isMobile, errText, fmtAgo, applyTheme, type Status, type LocalSettings, type SharedSettings, type SyncStatus, type ImportFile, type ImportPlan, type QuickStatus, type BrowserInfo, type UrlMode } from '../lib/api';
   import Icon from '../lib/Icon.svelte';
+  import Apps from './Apps.svelte';
   import Generator from './Generator.svelte';
   import Strength from './Strength.svelte';
 
@@ -53,10 +54,11 @@
     ['sync', tr('Szinkron', 'Sync')],
     ['browser', tr('Böngésző', 'Browser')],
     ['ai', tr('AI-k (MCP)', 'AIs (MCP)')],
+    ['apps', tr('Alkalmazások', 'Apps')],
     ['import', 'Import'],
     ['export', tr('Export és mentés', 'Export and backup')],
     ['about', tr('Névjegy', 'About')],
-  ] as const).filter(([k]) => !isMobile || (k !== 'tab' && k !== 'browser' && k !== 'ai'));
+  ] as const).filter(([k]) => !isMobile || (k !== 'tab' && k !== 'browser' && k !== 'ai' && k !== 'apps'));
 
   // Floating padlock (only on Android)
   let bubbleOn = $state(false);
@@ -578,6 +580,8 @@ If the “claude” or “codex” command isn’t available, write it into your
         </SettingsRow>
       {/if}
     </SettingsCard>
+  {:else if s && page === 'apps'}
+    <Apps bind:s {commit} />
   {:else if page === 'import'}
     <SettingsCard>
       <SettingsBlock>

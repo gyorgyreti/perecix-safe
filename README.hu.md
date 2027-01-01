@@ -152,6 +152,21 @@ másolnia őket. Az oldal kimásol egy üzenetet: illeszd be az AI-nak, és az b
 - Az AI a széfből semmit nem olvashat ki, nem írhat át és nem törölhet: ilyen hívás nincs. Hálózati fájl nem kérhető.
 - Az app frissítése megszakítja a kapcsolatot; utána indítsd újra az AI-t, ha magától nem kapcsolódik újra.
 
+**Alkalmazások** (Beállítások › Alkalmazások, alapból kikapcsolva): a gép egy másik programja, például a Perecix Scripts,
+kiolvashat egy jelszót vagy tokent a széfből, ha összekötötted.
+
+- Csak erről a gépről, és csak amíg a széf fel van oldva. Ha zárva van, a program megvárja, amíg feloldod.
+- Hogy melyik program kér, azt a rendszer mondja meg, nem maga a program. Első alkalommal eldöntöd, összekötöd-e, és meddig.
+  Az összekötéssel még semmit nem olvashat ki.
+- Amelyik programba más nem nyúlhat bele (Windowson: a programok közé van telepítve, és rendszergazdaként fut; Macen: alá van írva,
+  és védett módban fut), az kiolvashatja, amit engedélyeztél neki, bejegyzésenként és mezőnként, a megadott napig. A Perecix
+  Scriptsnél minden scriptet külön engedélyezel, és ha a script megváltozik, újra kérdez.
+- Minden más programnál minden olvasás előtt kérdez. Engedheted 15 percre, 1 órára, 24 órára vagy a széf zárolásáig; a zárolás
+  mindig véget vet neki. Olyan program, amely bármit lefuttat, amit kap (Python, Node, PowerShell és hasonlók), nem köthető össze.
+- Látod, mit, ki és mikor olvasott ki, és bármelyik engedélyt visszavonhatod. A lista csak ezen a gépen van, a széf kulcsával lezárva.
+- Amit egy program kiolvasott, azt már ismeri. És ez nem véd az olyan kártékony programtól, amely már fut a nevedben: az magát a
+  Safe-et is figyelhetné.
+
 **Tálcaikon** (Windowson az óra mellett, macOS-en a menüsorban): kattintás – szerkesztő; jobb klikk –
 panel, zárolás, a képernyő szélén lévő fül be- és kikapcsolása, kilépés. Az ablak bezárásakor a
 program a háttérben fut tovább.
@@ -197,6 +212,7 @@ cd app && npm ci && npm run check # a felület típusellenőrzése
 cargo build -p george-safe --features drive,tauri/custom-protocol   # (az npm run bridge && npm run build után)
 python3 app/test/drive.py target/debug/george-safe   # az igazi app füle, saját próbaszéffel
 python3 app/test/ai.py target/debug/george-safe      # mit menthet el egy AI (MCP), kitalált fájlokkal
+python3 app/test/apps.py target/debug/george-safe    # mit olvashatnak ki más appok, saját széffel
 cd app && npx tauri dev           # futtatás fejlesztői módban
 cd app && npx tauri build         # telepítő az adott gépre
 ```

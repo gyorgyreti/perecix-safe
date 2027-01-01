@@ -7,7 +7,7 @@
   import Logo from '../lib/Logo.svelte';
 
   // offer: may the Hello / Touch ID / fingerprint prompt come up by itself when this screen appears?
-  let { status, offer, ask, onDone, onPassword }: { status: Status; offer: boolean; ask: AiAsk | null; onDone: () => void; onPassword: (password: string) => void } = $props();
+  let { status, offer, ask, waits = '', onDone, onPassword }: { status: Status; offer: boolean; ask: AiAsk | null; waits?: string; onDone: () => void; onPassword: (password: string) => void } = $props();
 
   let pw = $state('');
   let error = $state('');
@@ -101,6 +101,8 @@
     <div class="brand"><h1><Logo size={26} /></h1></div>
     {#if ask}
       <p class="muted ask">{ask.saved ? tr('Feloldás után eldöntheted, mi legyen az eredeti fájlokkal:', 'After unlocking you can decide what should happen to the original files:') : tr(`Egy AI (${ask.client}) fájlt mentene a széfbe. Feloldás után eldöntheted, engeded-e:`, `An AI (${ask.client}) wants to save a file in the vault. After unlocking you can decide about it:`)} <strong>{ask.title}</strong></p>
+    {:else if waits}
+      <p class="muted ask">{tr('Ez vár arra, hogy feloldd a széfet:', 'This is waiting for you to unlock the vault:')} <strong>{waits}</strong></p>
     {/if}
     {#if !recovery}
       <form onsubmit={unlock}>

@@ -131,7 +131,14 @@ pub fn lock(app: &AppHandle) {
 /// know when it may offer quick unlock by itself.
 pub fn lock_as(app: &AppHandle, auto: bool) {
     let st = app.state::<AppState>();
-    let was = st.vault.lock().take().is_some();
+    let was = {
+        let mut g = st.vault.lock();
+        #[cfg(desktop)]
+        if let Some(v) = g.as_ref() {
+            crate::apps::before_lock(&st, v);
+        }
+        g.take().is_some()
+    };
     st.import.lock().take();
     // A secret left on the clipboard is cleared at once when locking (and quitting).
     if let Some(rec) = st.clip.lock().take() {

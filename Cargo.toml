@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/vault-core", "crates/george-safe-bridge", "crates/tauri-plugin-gs-bubble", "app/src-tauri"]
+members = ["crates/vault-core", "crates/caller", "crates/george-safe-bridge", "crates/tauri-plugin-gs-bubble", "app/src-tauri"]
 
 [workspace.package]
-version = "1.2.0"
+version = "1.3.0"
 edition = "2021"
 license = "MIT"
 

@@ -4,6 +4,7 @@
 #[macro_use]
 pub mod lang;
 
+pub mod access;
 pub mod audit;
 pub mod autofill;
 pub mod crypto;
@@ -240,6 +241,16 @@ impl Vault {
     /// The raw bytes of the vault key (only for quick unlock, into the OS's keychain).
     pub fn export_key(&self) -> Zeroizing<Vec<u8>> {
         Zeroizing::new(self.key.to_vec())
+    }
+
+    /// For what belongs to this vault but is kept beside it, on one computer only. Another key made from the vault's.
+    pub fn seal_beside(&self, label: &str, plain: &[u8]) -> Result<Vec<u8>> {
+        let s = crypto::seal(&crypto::derive_beside(&self.key, label), plain, &wrap_aad(&self.header.vault_id, label))?;
+        serde_json::to_vec(&s).map_err(|e| Error::Format(e.to_string()))
+    }
+    pub fn open_beside(&self, label: &str, sealed: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
+        let s: Sealed = serde_json::from_slice(sealed).map_err(|e| Error::Format(e.to_string()))?;
+        crypto::open(&crypto::derive_beside(&self.key, label), &s, &wrap_aad(&self.header.vault_id, label))
     }
 
     pub fn header(&self) -> &Header {

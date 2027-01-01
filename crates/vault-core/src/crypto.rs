@@ -109,6 +109,13 @@ pub fn derive_recovery_key(recovery: &[u8], salt: &[u8]) -> Key {
     out
 }
 
+/// A key of its own for what is kept beside the vault.
+pub fn derive_beside(key: &[u8; 32], label: &str) -> Key {
+    let mut out = Zeroizing::new([0u8; 32]);
+    Hkdf::<Sha256>::new(None, key).expand(format!("perecix-safe beside v1 {label}").as_bytes(), out.as_mut()).expect("32 bytes is always a valid HKDF length");
+    out
+}
+
 pub fn seal(key: &[u8; 32], plaintext: &[u8], aad: &[u8]) -> Result<Sealed> {
     let cipher = XChaCha20Poly1305::new(key.into());
     let nonce = random_bytes(24);
