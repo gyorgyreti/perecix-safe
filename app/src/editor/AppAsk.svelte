@@ -52,7 +52,7 @@
       <dt>{tr('App', 'App')}</dt><dd>{ask.who.name}<span class="path">{ask.who.path}</span></dd>
       {#if ask.script}<dt>Script</dt><dd>{ask.script}</dd>{/if}
       <dt>{tr('Bejegyzés', 'Entry')}</dt><dd>{ask.title}</dd>
-      <dt>{tr('Ezt kéri', 'It asks for')}</dt><dd>{fieldName(ask.field)}</dd>
+      <dt>{tr('Ezt kéri', 'It asks for')}</dt><dd>{fieldName(ask.field)}{ask.keys ? tr(' (kulcs)', ' (key)') : ''}</dd>
     </dl>
     {#if every}
       <label class="field"><span>{tr('Meddig ne kérdezzek újra?', 'How long should I not ask again?')}</span><select class="input" bind:value={minutes} disabled={busy}>{#each MINUTES as [n, text]}<option value={n}>{text}</option>{/each}</select></label>

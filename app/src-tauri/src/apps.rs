@@ -210,7 +210,9 @@ fn answer(app: &AppHandle, who: Caller, m: &Value) -> Result<Value, Bad> {
             let e = access::find(&v.data, m["entry"].as_str().unwrap_or_default()).ok();
             let ok = |e: &Entry, f: &String| matches!(a.decide(&who, script.as_ref(), &e.id, f, now_ms()), Verdict::Allowed(_));
             let fields: Vec<String> = e.map(|e| access::fields(e).into_iter().filter(|f| ok(e, f)).collect()).unwrap_or_default();
-            Ok(json!({ "state": "allowed", "fields": fields.iter().map(|f| f.strip_prefix("custom:").unwrap_or(f)).collect::<Vec<_>>() }))
+            // The only key of an entry can be asked for as its password too.
+            let only = e.and_then(access::only_key).filter(|f| fields.contains(f)).map(|_| "password");
+            Ok(json!({ "state": "allowed", "fields": fields.iter().map(|f| f.strip_prefix("custom:").unwrap_or(f)).chain(only).collect::<Vec<_>>() }))
         }
         _ => Err(("bad-question", "want: value, allowed, status or connect".into())),
     }
@@ -278,7 +280,12 @@ fn value(app: &AppHandle, who: Caller, script: Option<Script>, m: &Value) -> Res
             let t = if w == "no-entry" { "There is no such entry in Perecix Safe" } else { "Perecix Safe has more than one entry with this name" };
             (w, format!("{t}: {name}"))
         });
-        let found = found.and_then(|e| access::field(e, wanted).map(|f| (e, f)).ok_or(("no-field", format!("This entry has no {}: {name}", tidy(wanted, 60)))));
+        let found = found.and_then(|e| access::field(e, wanted).map(|f| (e, f)).ok_or_else(|| {
+            if e.is_keys() && wanted.trim() == "password" && e.custom_fields.iter().any(|f| !f.value.is_empty()) {
+                return ("which-key", format!("This entry of Perecix Safe has more than one key in it, so the name of the key is needed too: {name}"));
+            }
+            ("no-field", format!("This entry has no {}: {name}", tidy(wanted, 60)))
+        }));
         let (e, field) = match found {
             Ok(x) => (Some(x.0), x.1),
             Err(b) if known => return Err(b),
@@ -492,6 +499,8 @@ pub struct AskView {
     /// Every field of the entry that has something in it, and those allowed until now.
     fields: Vec<String>,
     had: Vec<String>,
+    /// The entry is of the type Keys.
+    keys: bool,
     /// This is turned off in the settings: connecting turns it on.
     off: bool,
 }
@@ -506,9 +515,10 @@ pub fn apps_ask(app: AppHandle) -> Option<AskView> {
     let q = now.asks.iter().find(|a| !a.declined)?;
     let w = &q.want;
     let had = a.grant(&w.who.key, w.script.as_ref(), &w.entry).map(|g| g.fields.clone()).unwrap_or_default();
+    let keys = g.as_ref()?.data.active().any(|e| e.id == w.entry && e.is_keys());
     let off = !st.settings.lock().apps_enabled;
     // Before it is connected, what it asks for is not told to be there or not.
-    Some(AskView { id: q.id.clone(), who: w.who.clone(), script: w.script.as_ref().map(|s| s.name.clone()).unwrap_or_default(), why: q.why, title: q.title.clone(), field: w.field.clone(), fields: q.fields.clone(), had, off })
+    Some(AskView { id: q.id.clone(), who: w.who.clone(), script: w.script.as_ref().map(|s| s.name.clone()).unwrap_or_default(), why: q.why, title: q.title.clone(), field: w.field.clone(), fields: q.fields.clone(), had, keys, off })
 }
 
 /// Where quick unlock is on, allowing needs the fingerprint, the face or the PIN too: another program could press the button.

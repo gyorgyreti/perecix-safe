@@ -219,6 +219,8 @@ export interface AppAsk {
   who: { key: string; name: string; path: string; level: AppLevel; scripts: boolean };
   script: string;
   why: 'connect' | 'new' | 'changed' | 'expired' | 'field' | 'every';
+  /** The entry is of the type Keys. */
+  keys: boolean;
   /** Apps are turned off in the settings: connecting turns them on. */
   off: boolean;
   title: string;

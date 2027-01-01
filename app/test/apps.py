@@ -169,6 +169,18 @@ def main():
             assert answer()["value"] == "sample"
             gone()
             assert value()["value"] == SECRET, "the old field too"
+            key = {"name": "API token", "value": "made-up key 1", "hidden": True}
+            one = add(title="Sample key", kind="keys", username="", password="", custom_fields=[key])
+            answer = later(entry="Sample key")
+            shown("API token (key)"), press("Allow")
+            assert answer()["value"] == key["value"]
+            gone()
+            assert value(entry="Sample key", field="api token")["value"] == key["value"]
+            assert ask(at, want="allowed", entry="Sample key", script=SCRIPT)["fields"] == ["API token", "password"]
+            app.call("save_entry", input={"entry": {**app.call("get_entry_for_edit", id=one), "custom_fields": [key, {**key, "name": "Other"}]}})
+            assert value(entry="Sample key")["code"] == "which-key" and value(entry="Sample key", field="API token")["value"] == key["value"]
+            app.call("apps_revoke", key="trial:scripts", grant=next(g["id"] for g in app.call("apps_list")["grants"] if g["entry"] == one))
+            check("the only key of an entry is read as its password, and one of more by its name")
             changed = {**SCRIPT, "hash": "b" * 64}
             answer = later(script=changed)
             shown("The script has changed since you allowed it"), press("Decline")

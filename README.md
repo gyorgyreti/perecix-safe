@@ -215,7 +215,8 @@ the socket `~/Library/Application Support/George Safe/apps.sock`. If there is no
 {"v": 1, "want": "value", "entry": "Sample token", "field": "password", "show": true}
 ```
 
-`field` is `username`, `password`, `code`, or the name of the entry's own field. With `show`, a locked Safe opens its window. The
+`field` is `username`, `password`, `code`, or the name of the entry's own field. In an entry of the type Keys it is the name of the key;
+if there is only one in it, `password` means that too (from 1.4.1). With `show`, a locked Safe opens its window. The
 `state` of the answer:
 
 - `value`: it is in `value`. `days`: the permission ends in so many days, if that is soon. `copy`: see below.

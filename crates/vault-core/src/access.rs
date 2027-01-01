@@ -232,9 +232,19 @@ pub fn fields(e: &Entry) -> Vec<String> {
     own.chain(e.custom_fields.iter().filter(|f| !f.value.is_empty()).map(|f| format!("custom:{}", f.name))).collect()
 }
 
+/// The value of an entry of the type Keys that has only one: that is what is meant by its password.
+pub fn only_key(e: &Entry) -> Option<String> {
+    let mut all = e.custom_fields.iter().filter(|f| e.is_keys() && !f.value.is_empty());
+    let first = all.next()?;
+    if all.next().is_some() { None } else { Some(format!("custom:{}", first.name)) }
+}
+
 /// `password`, or the name of one of its own fields.
 pub fn field(e: &Entry, name: &str) -> Option<String> {
     let all = fields(e);
+    if e.is_keys() && name.trim() == "password" && !all.iter().any(|f| f == "password" || f.to_lowercase() == "custom:password") {
+        return only_key(e);
+    }
     let own = format!("custom:{}", name.trim());
     all.iter().find(|f| *f == name.trim()).or_else(|| all.iter().find(|f| f.to_lowercase() == own.to_lowercase())).cloned()
 }
@@ -341,6 +351,13 @@ mod tests {
         d.upsert(e.clone());
         let e = find(&d, " sample ").unwrap().clone();
         assert_eq!(fields(&e), ["username", "password", "custom:Token", "custom:f"]);
+        let mut k = Entry { kind: crate::keys::KIND.into(), ..Entry::new("Keys") };
+        let key = |n: &str, v: &str| CustomField { name: n.into(), value: v.into(), hidden: true };
+        assert_eq!(field(&k, "password"), None);
+        k.custom_fields = vec![key("API", "abc"), key("empty", "")];
+        assert_eq!((field(&k, "password").as_deref(), field(&k, "api").as_deref(), field(&k, "username")), (Some("custom:API"), Some("custom:API"), None));
+        k.custom_fields.push(key("Other", "def"));
+        assert_eq!((field(&k, "password"), field(&k, "other").as_deref()), (None, Some("custom:Other")), "which one is not guessed");
         let get = |n: &str| value(&e, &field(&e, n)?).map(|v| v.to_string());
         assert_eq!((get("password").as_deref(), get("token").as_deref(), get("code"), get("f"), get("nothing")), (Some("made up"), Some("xyz"), None, None, None));
         assert_eq!(find(&d, "Other"), Err("no-entry"));
